@@ -80,6 +80,11 @@ def fail(message: str, code: int = 2) -> None:
     raise typer.Exit(code=code)
 
 
+def say(text: str) -> None:
+    """What a long command is doing now, beside its report and not in it."""
+    typer.echo(f"{text}...", err=True)
+
+
 def emit(text: str, output: Path | None) -> None:
     """Print a report, or write it to a file and say where."""
     if output is None:

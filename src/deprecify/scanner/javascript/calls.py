@@ -4,16 +4,9 @@ from __future__ import annotations
 
 from tree_sitter import Node
 
-from deprecify.scanner.javascript.constants import (
-    BODY_METHODS,
-    PROMISE_METHODS,
-    VALUE_METHODS,
-)
+from deprecify.scanner.javascript.constants import BODY_METHODS, PROMISE_METHODS, VALUE_METHODS
 from deprecify.scanner.javascript.http import Http
-from deprecify.scanner.javascript.syntax import (
-    property_name,
-    unwrap_up,
-)
+from deprecify.scanner.javascript.syntax import property_name, unwrap_up
 
 
 class Calls(Http):

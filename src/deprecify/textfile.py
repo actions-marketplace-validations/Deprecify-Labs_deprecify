@@ -16,6 +16,8 @@ _BOMS = (
     (codecs.BOM_UTF16_BE, "utf-16"),
 )
 
+LOST = "\ufffd"  # what `decode` puts where bytes aren't text in the file's encoding
+
 
 def encoding_of(raw: bytes) -> str:
     return next((name for bom, name in _BOMS if raw.startswith(bom)), "utf-8")
@@ -30,7 +32,11 @@ def read(path: Path) -> str:
 
 
 def write(path: Path, text: str, like: bytes) -> None:
-    """Write `text` in the encoding and line endings `like` (the file's bytes as read) used:
+    path.write_bytes(encode(text, like))
+
+
+def encode(text: str, like: bytes) -> bytes:
+    """`text` in the encoding and line endings `like` (the file's bytes as read) used:
     a recipe adds lines ending in \n, which in a Windows (CRLF) file must end in \r\n."""
     encoding = encoding_of(like)
     if _crlf(like.decode(encoding, errors="replace")):
@@ -38,9 +44,8 @@ def write(path: Path, text: str, like: bytes) -> None:
     if encoding == "utf-16":  # keep the byte order the file had
         bom = like[:2]
         codec = "utf-16-le" if bom == codecs.BOM_UTF16_LE else "utf-16-be"
-        path.write_bytes(bom + text.encode(codec))
-    else:
-        path.write_bytes(text.encode(encoding))
+        return bom + text.encode(codec)
+    return text.encode(encoding)
 
 
 def _crlf(text: str) -> bool:

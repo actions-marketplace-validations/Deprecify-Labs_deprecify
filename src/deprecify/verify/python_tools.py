@@ -5,6 +5,7 @@ from __future__ import annotations
 import shlex
 from pathlib import Path
 
+from deprecify.verify.installed import LOCKED, keep_locked
 from deprecify.verify.project import Plan
 from deprecify.verify.results import executed, outcomes
 from deprecify.verify.runner import OUT, Run
@@ -21,16 +22,22 @@ omit = .venv/*, {OUT}/*
 
 class PythonTools:
     kind, runner, files = "python", "pytest", (".py",)
+    manifests = (".txt", ".in", "pyproject.toml", "setup.cfg", "Pipfile", "uv.lock",
+                 "poetry.lock", "Pipfile.lock", "pdm.lock")  # fmt: skip
 
     def __init__(self, plan: Plan) -> None:
         self.plan, self.image = plan, IMAGE.format(python=plan.python)
+        self.locked = False  # known once there's a copy to look at
 
     def setup(self) -> str:
         install = " ".join(self.plan.install) + "".join(f" --group {g}" for g in self.plan.groups)
         venv = f"uv venv -q .venv --python {self.plan.python}"
-        return f"{venv} && uv pip install -q --python .venv/bin/python {install}"
+        pip = f"uv pip install -q --python .venv/bin/python {install}"
+        # With the versions of the lockfile, or without when they can't be installed here
+        return f"{venv} && ({pip} -c {LOCKED} || {pip})" if self.locked else f"{venv} && {pip}"
 
     def prepare(self, tree: Path) -> None:
+        self.locked = keep_locked(tree)
         (tree / OUT / "coveragerc").write_text(COVERAGE, encoding="utf-8")
 
     def test(self) -> str:

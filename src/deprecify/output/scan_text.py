@@ -22,8 +22,7 @@ def render(report: ScanReport, show_sites: int = 5) -> str:
         uses = sum(1 for site in usage.call_sites if site.kind != "import")
         name = f"{usage.provider} ({LANGUAGE.get(usage.ecosystem, usage.ecosystem)})"
         lines.append(f"● {name}  [{declared}]  {plural(uses, 'use')}")
-        for site in usage.call_sites[:show_sites]:
-            lines.append(f"    {site.file}:{site.line}  {site.symbol}")
+        lines += (f"    {s.file}:{s.line}  {s.symbol}" for s in usage.call_sites[:show_sites])
         hidden = len(usage.call_sites) - show_sites
         if hidden > 0:
             lines.append(f"    … and {hidden} more (use --all to show)")

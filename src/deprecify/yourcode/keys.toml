@@ -1,0 +1,150 @@
+# Secret keys that can be told by how they're written. Each has a form of its own, so ordinary
+# text doesn't match. `start` is looked for first, because that is fast. `show` is how much of the
+# key's beginning may be shown: the part that every key of its kind shares.
+
+[aws]
+title = "Amazon Web Services"
+start = ["AKIA", "ASIA"]
+form = '\b(?:AKIA|ASIA)[A-Z2-7]{16}\b'
+show = 4
+page = "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html"
+
+[github]
+title = "GitHub"
+start = ["ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_"]
+form = '\b(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})\b'
+show = 4
+page = "https://docs.github.com/en/code-security/getting-started/best-practices-for-preventing-data-leaks-in-your-organization"
+
+[npm]
+title = "npm"
+start = ["npm_"]
+form = '\bnpm_[A-Za-z0-9]{36}\b'
+show = 4
+page = "https://docs.npmjs.com/revoking-access-tokens"
+
+[pypi]
+title = "PyPI"
+start = ["pypi-AgEI"]
+form = '\bpypi-AgEI[A-Za-z0-9_-]{50,}'
+show = 5
+page = "https://pypi.org/help/#compromised-token"
+
+[openai]
+title = "OpenAI"
+start = ["T3BlbkFJ"]
+form = '\bsk-(?:(?:proj|svcacct|admin|None)-)?[A-Za-z0-9_-]{20,90}T3BlbkFJ[A-Za-z0-9_-]{20,90}'
+show = 3
+page = "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+
+[anthropic]
+title = "Anthropic"
+start = ["sk-ant-"]
+form = '\bsk-ant-(?:api|admin|oat)\d\d-[A-Za-z0-9_-]{80,}'
+show = 7
+page = "https://support.claude.com/en/articles/9767949-api-key-best-practices-keeping-your-keys-safe-and-secure"
+
+[openrouter]
+title = "OpenRouter"
+start = ["sk-or-v1-"]
+form = '\bsk-or-v1-[a-f0-9]{64}\b'
+show = 9
+page = "https://openrouter.ai/docs/api-reference/authentication"
+
+[groq]
+title = "Groq"
+start = ["gsk_"]
+form = '\bgsk_[A-Za-z0-9]{52}\b'
+show = 4
+page = "https://console.groq.com/docs/production-readiness/security-onboarding"
+
+[huggingface]
+title = "Hugging Face"
+start = ["hf_"]
+form = '\bhf_[A-Za-z0-9]{34}\b'
+show = 3
+page = "https://huggingface.co/docs/hub/security-tokens"
+
+[replicate]
+title = "Replicate"
+start = ["r8_"]
+form = '\br8_[A-Za-z0-9]{37}\b'
+show = 3
+page = "https://replicate.com/docs/topics/security/api-tokens"
+
+[langsmith]
+title = "LangSmith"
+start = ["lsv2_"]
+form = '\blsv2_(?:pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}\b'
+show = 5
+page = "https://docs.smith.langchain.com/administration/how_to_guides/organization_management/create_account_api_key"
+
+[google]
+title = "Google"
+start = ["AIza"]
+form = '\bAIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])'
+show = 4
+page = "https://cloud.google.com/docs/authentication/api-keys-best-practices"
+
+[stripe]
+title = "Stripe"
+start = ["sk_live_", "rk_live_"]
+form = '\b[sr]k_live_[A-Za-z0-9]{24,}\b'
+show = 8
+page = "https://docs.stripe.com/keys-best-practices"
+
+[slack]
+title = "Slack"
+start = ["xox", "hooks.slack.com/services/T"]
+form = '\bxox[bpars]-\d{9,14}-\d{9,14}-[A-Za-z0-9-]{20,}|hooks\.slack\.com/services/T[A-Z0-9]{8,12}/B[A-Z0-9]{8,12}/[A-Za-z0-9]{24}\b'
+show = 5
+page = "https://docs.slack.dev/security/"
+
+[sendgrid]
+title = "SendGrid"
+start = ["SG."]
+form = '\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])'
+show = 3
+page = "https://www.twilio.com/docs/sendgrid/ui/account-and-settings/api-keys"
+
+[gitlab]
+title = "GitLab"
+start = ["glpat-"]
+form = '\bglpat-[A-Za-z0-9_-]{20}(?![A-Za-z0-9_-])'
+show = 6
+page = "https://docs.gitlab.com/security/tokens/"
+
+[digitalocean]
+title = "DigitalOcean"
+start = ["dop_v1_", "doo_v1_", "dor_v1_"]
+form = '\bdo[opr]_v1_[a-f0-9]{64}\b'
+show = 7
+page = "https://docs.digitalocean.com/reference/api/create-personal-access-token/"
+
+[shopify]
+title = "Shopify"
+start = ["shpat_", "shpca_", "shppa_", "shpss_"]
+form = '\bshp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}\b'
+show = 6
+page = "https://shopify.dev/docs/apps/build/authentication-authorization/client-secrets"
+
+[telegram]
+title = "Telegram bot"
+start = [":AA"]
+form = '\b\d{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])'
+show = 0
+page = "https://core.telegram.org/bots/features#botfather"
+
+[azure]
+title = "Azure Storage"
+start = ["AccountKey="]
+form = 'AccountKey=[A-Za-z0-9+/]{86}=='
+show = 11
+page = "https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage"
+
+[private]
+title = "Private"
+start = ["PRIVATE KEY"]
+form = '''-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[A-Za-z0-9+/=\s\\:,."'()-]{40,}?-----END[A-Z ]*-----'''
+show = 0
+page = "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"

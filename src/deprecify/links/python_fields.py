@@ -16,24 +16,29 @@ MERGED = {"extra_body", "params"}  # dicts whose keys are fields of the request 
 BODY = {"json", "data", "params", "content"}  # what requests and httpx send
 
 
+def _fields(node: ast.AST) -> list[tuple[str | None, ast.AST]] | None:
+    """The names and values of {"a": 1} and dict(a=1). A name is None for **other and computed
+    keys. None for anything that isn't a dict written out."""
+    if isinstance(node, ast.Dict):
+        keys = (k.value if isinstance(k, ast.Constant) else None for k in node.keys)
+        names = (key if isinstance(key, str) else None for key in keys)
+        return list(zip(names, node.values, strict=True))
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "dict":
+        return [(keyword.arg, keyword.value) for keyword in node.keywords]
+    return None
+
+
 def walk(node: ast.AST, prefix: str, sent: Sent) -> None:
     """Record the field paths a literal value spells out."""
-    if isinstance(node, ast.Dict):
-        for key, value in zip(node.keys, node.values, strict=True):
-            if isinstance(key, ast.Constant) and isinstance(key.value, str):
-                path = f"{prefix}.{key.value}" if prefix else key.value
-                sent.paths.add(path)
-                walk(value, path, sent)
-            else:
-                sent.open.add(prefix)  # **other or a computed key
-    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "dict":
-        for keyword in node.keywords:
-            if keyword.arg is None:
+    fields = _fields(node)
+    if fields is not None:
+        for name, value in fields:
+            if name is None:
                 sent.open.add(prefix)
                 continue
-            path = f"{prefix}.{keyword.arg}" if prefix else keyword.arg
+            path = f"{prefix}.{name}" if prefix else name
             sent.paths.add(path)
-            walk(keyword.value, path, sent)
+            walk(value, path, sent)
     elif isinstance(node, ast.List | ast.Tuple):
         for item in node.elts:
             walk(item.value if isinstance(item, ast.Starred) else item, f"{prefix}[]", sent)
@@ -51,20 +56,32 @@ def _name(func: ast.AST) -> str:
 
 def python_sent(tree: ast.AST, line: int, method: str, http: bool) -> Sent:
     """What the call to `method` on `line` sends. UNKNOWN when it isn't there."""
-    calls = [
-        node
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call) and node.lineno == line and _name(node.func) == method
-    ]
-    if not calls:
-        return UNKNOWN
-    call, sent = calls[0], Sent()
-    if http and len(call.args) >= 2 and method != "request":
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and node.lineno == line and _name(node.func) == method:
+            sent = Sent()
+            if http:
+                _http_call(node, method, sent)
+            else:
+                _sdk_call(node, sent)
+            return sent
+    return UNKNOWN
+
+
+def _http_call(call: ast.Call, method: str, sent: Sent) -> None:
+    if len(call.args) >= 2 and method != "request":
         walk(call.args[1], "", sent)  # requests.post(url, data)
+    for keyword in call.keywords:
+        if keyword.arg is None:
+            sent.open.add("")
+        elif keyword.arg in BODY:
+            walk(keyword.value, "", sent)
+
+
+def _sdk_call(call: ast.Call, sent: Sent) -> None:
     written = any(isinstance(a, ast.Dict) for a in call.args) or any(
         k.arg not in OPTIONS for k in call.keywords
     )
-    for argument in call.args if not http else ():
+    for argument in call.args:
         if isinstance(argument, ast.Dict):
             walk(argument, "", sent)  # client.customers.create({"email": ...})
         elif not isinstance(argument, ast.Constant) and not written:
@@ -72,12 +89,8 @@ def python_sent(tree: ast.AST, line: int, method: str, http: bool) -> Sent:
     for keyword in call.keywords:
         if keyword.arg is None:
             sent.open.add("")
-        elif http:
-            if keyword.arg in BODY:
-                walk(keyword.value, "", sent)
         elif keyword.arg in MERGED:
             walk(keyword.value, "", sent)
         elif keyword.arg not in OPTIONS:
             sent.paths.add(keyword.arg)
             walk(keyword.value, keyword.arg, sent)
-    return sent

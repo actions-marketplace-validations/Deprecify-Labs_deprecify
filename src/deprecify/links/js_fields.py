@@ -12,11 +12,28 @@ SCALARS = {"string", "template_string", "number", "true", "false", "null", "unde
 BODY_KEYS = {"body", "data", "json", "form"}  # fetch, axios, got and ky
 
 
-def _key(pair: Node) -> str | None:
-    key = pair.child_by_field_name("key")
+def _key(member: Node) -> str | None:
+    """The name in an object's `a: 1`, `"a": 1`, `a` or `a() {}`. None for `[a]: 1` and `...a`."""
+    if member.type == "shorthand_property_identifier":
+        return node_text(member)
+    key = member.child_by_field_name("key" if member.type == "pair" else "name")
     if key is None or key.type == "computed_property_name":
         return None
     return node_text(key)[1:-1] if key.type == "string" else node_text(key)
+
+
+def _object(node: Node, prefix: str, sent: Sent) -> None:
+    for member in named(node):
+        name = _key(member)
+        if name is None:
+            sent.open.add(prefix)
+            continue
+        path = f"{prefix}.{name}" if prefix else name
+        sent.paths.add(path)
+        if member.type == "pair":
+            walk(member.child_by_field_name("value"), path, sent)
+        elif member.type == "shorthand_property_identifier":
+            sent.open.add(path)
 
 
 def walk(node: Node | None, prefix: str, sent: Sent) -> None:
@@ -27,33 +44,16 @@ def walk(node: Node | None, prefix: str, sent: Sent) -> None:
         return
     if node.type in SCALARS:
         sent.scalars.add(prefix)
-    elif node.type == "call_expression" and node_text(node.child_by_field_name("function")) in (
-        "JSON.stringify",
-    ):
-        walk((named(node.child_by_field_name("arguments")) or [None])[0], prefix, sent)
     elif node.type == "object":
-        for child in named(node):
-            if child.type in ("pair", "shorthand_property_identifier", "method_definition"):
-                name = _key(child) if child.type == "pair" else node_text(child)
-                if child.type == "method_definition":
-                    name = node_text(child.child_by_field_name("name"))
-                if name is None:
-                    sent.open.add(prefix)
-                    continue
-                path = f"{prefix}.{name}" if prefix else name
-                sent.paths.add(path)
-                if child.type == "pair":
-                    walk(child.child_by_field_name("value"), path, sent)
-                elif child.type == "shorthand_property_identifier":
-                    sent.open.add(path)
-            else:
-                sent.open.add(prefix)  # ...spread
+        _object(node, prefix, sent)
     elif node.type == "array":
         for item in named(node):
             if item.type == "spread_element":
                 sent.open.add(f"{prefix}[]")
             else:
                 walk(item, f"{prefix}[]", sent)
+    elif node_text(node.child_by_field_name("function")) == "JSON.stringify":
+        walk(next(iter(named(node.child_by_field_name("arguments"))), None), prefix, sent)
     else:
         sent.open.add(prefix)  # a variable or a call: what it holds isn't known here
 

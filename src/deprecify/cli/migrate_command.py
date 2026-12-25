@@ -9,7 +9,7 @@ from typing import Annotated
 import typer
 
 from deprecify.cli.ai_options import AllowLlm, MaxCost, MaxFixes, MonthlyCap, proposer
-from deprecify.cli.common import Exclude, Format, KitPaths, Output, emit, fail, fmt
+from deprecify.cli.common import Exclude, Format, KitPaths, Output, emit, fail, fmt, say
 from deprecify.cli.verify_options import Mock, Sandbox, Timeout, Verify, Where, mock_specs, sandbox
 from deprecify.deprecations import KnowledgeBaseError
 from deprecify.kit.load import knowledge_base, load_kit
@@ -49,11 +49,7 @@ def migrate_(
     except KnowledgeBaseError as exc:
         fail(str(exc))
     if show:
-        for item in (*RECIPES, *extra):
-            typer.echo(f"{item.id}\n    {item.title}")
-            if item.entries:
-                typer.echo(f"    fixes: {', '.join(item.entries)}")
-        return
+        return _list_recipes([*RECIPES, *extra])
     chosen = Format.json if as_json else output_format
     if chosen not in (Format.text, Format.json, Format.markdown):
         fail("migrate supports --format text, json or markdown (a pull request's description)")
@@ -62,29 +58,35 @@ def migrate_(
         report = remigrate(path, recipe or (), exclude=exclude or ())
     except (NotADirectoryError, KnowledgeBaseError, ValueError) as exc:
         fail(str(exc))
-    checked = None
-    say = lambda text: typer.echo(text + "...", err=True)  # noqa: E731
-    propose, specs = None, mock_specs(mock)  # check the options before starting anything
+    checked, propose, specs = None, None, mock_specs(mock)  # options first, before any test
     if allow_llm:
         propose = proposer(path, check, max_cost, monthly_cap, max_fixes, exclude or [], say)
     if check:
         checked = verify(report, sandbox(where), exclude=exclude or (), timeout=timeout,
                          say=say, propose=propose, mock=specs, remigrate=remigrate)  # fmt: skip
-    if checked:
         report = checked.kept  # show and write only what broke no test
-    body = pr_text.render_pr(report, checked) if chosen == Format.markdown else ""  # before
-    if write:  # applying, which changes what the code uses that the description explains
+    # A pull request's description explains the old code, so it comes before the changes.
+    body = pr_text.render_pr(report, checked) if chosen == Format.markdown else ""
+    if write:
         try:
             apply(report)
         except WriteError as exc:
             fail(str(exc))
-    extra = verify_text.render(checked) if checked else []
-    if chosen == Format.json:
-        emit(migrate_text.render_json(report, checked and verify_text.to_dict(checked)), output)
-    elif chosen == Format.markdown:
-        emit(body, output)
-    else:
-        after = verify_text.summary(checked) if checked else ""
-        emit(migrate_text.render(report, applied=write, extra=extra, after=after), output)
+    emit(body or _report(report, checked, chosen, applied=write), output)
     if checked and checked.broken:
         raise typer.Exit(code=1)
+
+
+def _list_recipes(recipes: list) -> None:
+    for item in recipes:
+        typer.echo(f"{item.id}\n    {item.title}")
+        if item.entries:
+            typer.echo(f"    fixes: {', '.join(item.entries)}")
+
+
+def _report(report, checked, chosen: Format, applied: bool) -> str:
+    if chosen == Format.json:
+        return migrate_text.render_json(report, checked and verify_text.to_dict(checked))
+    tested = verify_text.render(checked) if checked else []
+    after = verify_text.summary(checked) if checked else ""
+    return migrate_text.render(report, applied=applied, extra=tested, after=after)

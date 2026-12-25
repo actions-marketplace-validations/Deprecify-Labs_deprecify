@@ -25,19 +25,26 @@ SETTING = (
 
 
 class ModelIds(Recipe):
+    """`choices`: old ID -> the one a person picked, where the provider names several.
+    `only`: the entries to fix, when it isn't every retired model."""
+
     id = "model-ids"
     title = "Retired model IDs to the replacement their provider names"
     suffixes = ("",)  # code in any language, and .env, YAML and other settings files
 
+    def __init__(self, choices: dict[str, str] | None = None, only: frozenset[str] = frozenset()):
+        self.choices, self.only = choices or {}, only
+
     def matches(self, entry) -> bool:
-        return bool(entry.models)
+        return bool(entry.models) and (not self.only or entry.id in self.only)
 
     def rewrite(self, text, file, sites, kb):
         lines, notes, left = text.splitlines(keepends=True), [], []
         for site in sites:
             if site.kind not in ("literal", "config") or not 0 < site.line <= len(lines):
                 continue
-            entry, new = kb.models[site.symbol][0], kb.final(site.symbol)
+            entry = kb.models[site.symbol][0]
+            new = self.choices.get(site.symbol) or kb.final(site.symbol)
             pattern = SETTING + rf"{re.escape(site.symbol)}(?![\w.\-])"
             line = lines[site.line - 1]
             if not re.search(pattern, line):

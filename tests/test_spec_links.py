@@ -218,7 +218,9 @@ def test_only_methods_count_as_calls():
 
 
 def test_status_rules():
-    change = lambda rule, where: Change("breaking", rule, "POST /x", where, "")  # noqa: E731
+    def change(rule: str, where: str) -> Change:
+        return Change("breaking", rule, "POST /x", where, "")
+
     removed = change("request-property-removed", "request body: input[]")
     assert status(removed, Sent({"input"}, set(), {"input"})) is None  # input="hi"
     assert status(removed, Sent({"input"})) == "may send it"

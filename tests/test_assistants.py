@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -118,8 +119,9 @@ def test_the_mcp_server_over_stdio(tmp_path):
     init, listed, answer, found = anyio.run(talk)
     assert init.server_info.name == "deprecify" and "is_retired" in init.instructions
     hints = {t.name: t.annotations.read_only_hint for t in listed}
-    assert hints == {"is_retired": True, "check_code": True, "list_recipes": True,
-                     "plan_migration": True, "apply_migration": False}  # fmt: skip
+    assert hints.pop("apply_migration") is False and all(hints.values())
+    assert set(hints) == {"is_retired", "check_code", "audit_repository", "check_package",
+                          "list_recipes", "plan_migration"}  # fmt: skip
     assert answer.structured_content["found"][0]["replace_with"] == "gpt-6-luna"
     assert found.structured_content["findings"]
 
@@ -251,12 +253,30 @@ def test_the_actions_scripts_end_to_end(tmp_path):
     ) and "pr comment 5" in log.read_text(encoding="utf-8")
     assert json.loads((temp / "deprecify.sarif").read_text(encoding="utf-8"))["runs"][0]["results"]
 
+    # With `audit: true`, a pull request hears what it adds to the branch that it goes into.
+    base = subprocess.run(
+        [*git, "rev-parse", "main"], check=True, capture_output=True, encoding="utf-8"
+    )
+    subprocess.run([*git, "checkout", "-qB", "more", "main"], check=True)
+    adds = "import requests\nrequests.get(address, verify=False)\n"
+    (work / "more.py").write_text(adds, encoding="utf-8")
+    subprocess.run([*git, "add", "-A"], check=True)
+    env |= {"BASE_SHA": base.stdout.strip(), "INPUT_FAIL_ON": "medium"}
+    subprocess.run([BASH, str(ROOT / "action" / "audit.sh")], cwd=work, env=env, check=True)
+    said = (temp / "deprecify.md").read_text(encoding="utf-8")
+    assert "**1 new problem, 0 fixed.**" in said and "Certificate check switched off" in said
+    assert (temp / "deprecify-exit").read_text(encoding="utf-8").strip() == "1"
+    out = (tmp_path / "out").read_text(encoding="utf-8")
+    assert re.search(r"^score=\d+$", out, re.M) and f"report={temp.as_posix()}" in out
+    assert (temp / "deprecify.html").is_file() and not (temp / "deprecify-base").exists()
+
 
 def test_the_actions_pipes_read_all_their_input():
     """The scripts run with `set -o pipefail`: a reader that stops early (`head`, awk's
     `exit`) ends the writer with SIGPIPE, failing the step at random. Found in CI."""
-    for script in ("check.sh", "migrate.sh"):
+    shared = (ROOT / "action" / "common.sh").read_text(encoding="utf-8")
+    assert "--proto '=https'" in shared  # a kit comes over https only
+    for script in ("audit.sh", "check.sh", "migrate.sh"):
         text = (ROOT / "action" / script).read_text(encoding="utf-8")
-        assert "set -euo pipefail" in text
-        assert "| head" not in text and "; exit }" not in text, script
-        assert "--proto '=https'" in text, script  # a kit comes over https only
+        assert "set -euo pipefail" in text and "common.sh" in text and "fetch_kit" in text
+        assert "| head" not in text + shared and "; exit }" not in text + shared, script

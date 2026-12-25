@@ -46,6 +46,12 @@ models = [
   "gpt-4o-mini-transcribe-2025-12-15", "gpt-4o-transcribe-diarize",
 ]
 
+[deprecation.options]
+"whisper-1" = ["gpt-transcribe", "gpt-live-transcribe"]
+"gpt-4o-transcribe" = ["gpt-transcribe", "gpt-live-transcribe"]
+"gpt-4o-mini-transcribe" = ["gpt-transcribe", "gpt-live-transcribe"]
+"gpt-4o-mini-transcribe-2025-12-15" = ["gpt-transcribe", "gpt-live-transcribe"]
+
 [[deprecation]]
 id = "openai-models-2027-02-10"
 title = "gpt-image-2 shuts down on the OpenAI API"
@@ -55,6 +61,10 @@ sunset = 2027-02-10
 replacement = "gpt-image-2.6-sunburst or gpt-image-2.6-flare."
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["gpt-image-2", "gpt-image-2-2026-04-21"]
+
+[deprecation.options]
+"gpt-image-2" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
+"gpt-image-2-2026-04-21" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
 
 [[deprecation]]
 id = "openai-models-2027-02-01"
@@ -80,6 +90,21 @@ models = [
   "gpt-4o-audio", "gpt-audio-mini", "gpt-audio-mini-2025-12-15", "gpt-4o-mini-audio",
   "gpt-4o-mini-transcribe-2025-03-20",
 ]
+
+[deprecation.options]
+"gpt-realtime" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-realtime-2025-08-28" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-4o-realtime" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-realtime-mini" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-realtime-mini-2025-12-15" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-4o-mini-realtime" = ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"]
+"gpt-audio" = ["gpt-audio-1.5"]
+"gpt-audio-2025-08-28" = ["gpt-audio-1.5"]
+"gpt-4o-audio" = ["gpt-audio-1.5"]
+"gpt-audio-mini" = ["gpt-audio-1.5"]
+"gpt-audio-mini-2025-12-15" = ["gpt-audio-1.5"]
+"gpt-4o-mini-audio" = ["gpt-audio-1.5"]
+"gpt-4o-mini-transcribe-2025-03-20" = ["gpt-4o-mini-transcribe-2025-12-15"]
 
 [[deprecation]]
 id = "openai-models-2027-01-14"
@@ -150,6 +175,12 @@ replacement = "gpt-image-2.6-sunburst or gpt-image-2.6-flare."
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["gpt-image-1-mini", "gpt-image-1.5", "gpt-image-1.5-2025-12-16", "chatgpt-image-latest"]
 
+[deprecation.options]
+"gpt-image-1-mini" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
+"gpt-image-1.5" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
+"gpt-image-1.5-2025-12-16" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
+"chatgpt-image-latest" = ["gpt-image-2.6-sunburst", "gpt-image-2.6-flare"]
+
 [[deprecation]]
 id = "openai-models-2026-10-23"
 title = "GPT-3.5 Turbo, GPT-4, GPT-4 Turbo, GPT-4.1 nano, o1, o3-mini and o4-mini shut down on the OpenAI API"
@@ -194,6 +225,9 @@ replacement = "gpt-image-2.5-sunburst or gpt-image-2.5-flare."
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["gpt-image-1"]
 
+[deprecation.options]
+"gpt-image-1" = ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare"]
+
 [[deprecation]]
 id = "openai-models-2026-09-28"
 title = "gpt-3.5-turbo-instruct, gpt-3.5-turbo-1106, babbage-002 and davinci-002 shut down on the OpenAI API"
@@ -234,6 +268,17 @@ models = [
   "o4-mini-deep-research-2025-06-26", "gpt-audio-mini-2025-10-06", "gpt-realtime-mini-2025-10-06",
 ]
 
+[deprecation.options]
+"gpt-5-chat-latest" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5-codex" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5.1-chat-latest" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5.1-codex" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5.1-codex-max" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5.1-codex-mini" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-5.2-codex" = ["gpt-5.6-sol", "gpt-5.6-terra"]
+"gpt-audio-mini-2025-10-06" = ["gpt-audio-1.5"]
+"gpt-realtime-mini-2025-10-06" = ["gpt-realtime-2.1-mini"]
+
 [[deprecation]]
 id = "openai-dall-e-2026-05-12"
 title = "DALL·E 2 and DALL·E 3 shut down on the OpenAI API"
@@ -258,6 +303,14 @@ models = [
   "gpt-4o-mini-audio-preview",
 ]
 
+[deprecation.options]
+"gpt-4o-realtime-preview" = ["gpt-realtime-1.5", "gpt-realtime-mini"]
+"gpt-4o-realtime-preview-2025-06-03" = ["gpt-realtime-1.5", "gpt-realtime-mini"]
+"gpt-4o-realtime-preview-2024-12-17" = ["gpt-realtime-1.5", "gpt-realtime-mini"]
+"gpt-4o-mini-realtime-preview" = ["gpt-realtime-1.5", "gpt-realtime-mini"]
+"gpt-4o-audio-preview" = ["gpt-audio-1.5", "gpt-audio-mini"]
+"gpt-4o-mini-audio-preview" = ["gpt-audio-1.5", "gpt-audio-mini"]
+
 [[deprecation]]
 id = "openai-models-2026-03-26"
 title = "gpt-4-0314 and the GPT-4 Turbo previews shut down on the OpenAI API"
@@ -268,6 +321,11 @@ replacement = "gpt-5, or gpt-4.1 for latency-sensitive tasks that don't need rea
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["gpt-4-0314", "gpt-4-0125-preview", "gpt-4-turbo-preview"]
 
+[deprecation.options]
+"gpt-4-0314" = ["gpt-5", "gpt-4.1"]
+"gpt-4-0125-preview" = ["gpt-5", "gpt-4.1"]
+"gpt-4-turbo-preview" = ["gpt-5", "gpt-4.1"]
+
 [[deprecation]]
 id = "openai-models-2026-02-17"
 title = "chatgpt-4o-latest shuts down on the OpenAI API"
@@ -277,6 +335,9 @@ sunset = 2026-02-17
 replacement = "gpt-5.1-chat-latest."
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["chatgpt-4o-latest"]
+
+[deprecation.options]
+"chatgpt-4o-latest" = ["gpt-5.1-chat-latest"]
 
 [[deprecation]]
 id = "openai-models-2026-02-12"
@@ -313,6 +374,10 @@ sunset = 2025-10-10
 replacement = "gpt-realtime-1.5 and gpt-audio-1.5."
 source = "https://developers.openai.com/api/docs/deprecations"
 models = ["gpt-4o-realtime-preview-2024-10-01", "gpt-4o-audio-preview-2024-10-01"]
+
+[deprecation.options]
+"gpt-4o-realtime-preview-2024-10-01" = ["gpt-realtime-1.5"]
+"gpt-4o-audio-preview-2024-10-01" = ["gpt-audio-1.5"]
 
 [[deprecation]]
 id = "openai-models-2025-07-28"

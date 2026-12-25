@@ -59,6 +59,18 @@ def has_tests(root: Path) -> bool:
     return any(root.glob("test_*.py"))
 
 
+def _only_an_app(root: Path, data: dict) -> bool:
+    """It isn't a package, as uv sees it, so only what it needs is installed: a build would fail
+    on an app with two folders of code. Its tests find the code in the folder they run in."""
+    tools = data.get("tool", {})
+    said = tools.get("uv", {}).get("package")
+    if "project" not in data or data["project"].get("dynamic"):
+        return False
+    built = "build-system" in data or "poetry" in tools
+    built = built or (root / "setup.py").is_file() or (root / "src").is_dir()
+    return not (said if isinstance(said, bool) else built)
+
+
 def plan(root: Path) -> Plan | None:
     """How to set up `root`, or None when it has no pytest tests to run."""
     if not has_tests(root):
@@ -67,7 +79,11 @@ def plan(root: Path) -> Plan | None:
     data = tomllib.loads(pyproject.read_text(encoding="utf-8")) if pyproject.is_file() else {}
     found = Plan(python_for(root, data))
     extras = set(data.get("project", {}).get("optional-dependencies", {})) & set(TEST_EXTRAS)
-    if data.get("project") or data.get("tool", {}).get("poetry") or (root / "setup.py").is_file():
+    if _only_an_app(root, data):
+        found.install.append(
+            " ".join(["-r pyproject.toml", *(f"--extra {e}" for e in sorted(extras))])
+        )
+    elif data.get("project") or data.get("tool", {}).get("poetry") or (root / "setup.py").is_file():
         found.install.append(f"-e .[{','.join(sorted(extras))}]" if extras else "-e .")
     found.groups = sorted(set(data.get("dependency-groups", {})) & set(TEST_EXTRAS))
     for name in REQUIREMENTS:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 
 from deprecify.scanner.python.bindings import Scope, Sdk
 from deprecify.scanner.python.imports import Importer
@@ -50,32 +51,38 @@ class Definitions(Importer):
                 binding = self._annotation_binding(stmt.annotation)  # dataclass-style fields
                 if binding:
                     scope.attrs[stmt.target.id] = binding
-            if not isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            self_name = self_param(stmt)
-            if self_name is None:
-                continue
-            method = Scope("function", self_name=self_name, owner=scope)
-            self.scopes.append(method)
-            for inner in ast.walk(stmt):
-                if isinstance(inner, (ast.Import, ast.ImportFrom)):
-                    self._bind_import(inner, method, record=False)
-            for inner in ast.walk(stmt):
-                if isinstance(inner, ast.Assign):
-                    targets, value, annotation = inner.targets, inner.value, None
-                elif isinstance(inner, ast.AnnAssign):
-                    targets, value, annotation = [inner.target], inner.value, inner.annotation
-                else:
-                    continue
-                for target in targets:
-                    if (
-                        isinstance(target, ast.Attribute)
-                        and isinstance(target.value, ast.Name)
-                        and target.value.id == self_name
-                    ):
-                        binding = self._value_binding(value)
-                        if not isinstance(binding, Sdk):
-                            binding = self._annotation_binding(annotation) or binding
-                        if binding is not None:
-                            scope.attrs.setdefault(target.attr, binding)
-            self.scopes.pop()
+            elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                self_name = self_param(stmt)
+                if self_name is not None:
+                    self._collect_method(stmt, self_name, scope)
+
+    def _collect_method(self, function: ast.AST, self_name: str, scope: Scope) -> None:
+        method = Scope("function", self_name=self_name, owner=scope)
+        self.scopes.append(method)
+        for inner in ast.walk(function):
+            if isinstance(inner, (ast.Import, ast.ImportFrom)):
+                self._bind_import(inner, method, record=False)
+        for name, value, annotation in _own_attributes(function, self_name):
+            binding = self._value_binding(value)
+            if not isinstance(binding, Sdk):
+                binding = self._annotation_binding(annotation) or binding
+            if binding is not None:
+                scope.attrs.setdefault(name, binding)
+        self.scopes.pop()
+
+
+def _own_attributes(
+    function: ast.AST, self_name: str
+) -> Iterator[tuple[str, ast.AST | None, ast.AST | None]]:
+    """Every `self.name = value` and `self.name: Type = value` in a method."""
+    for node in ast.walk(function):
+        if isinstance(node, ast.Assign):
+            targets, annotation = node.targets, None
+        elif isinstance(node, ast.AnnAssign):
+            targets, annotation = [node.target], node.annotation
+        else:
+            continue
+        for target in targets:
+            match target:
+                case ast.Attribute(value=ast.Name(id=owner), attr=name) if owner == self_name:
+                    yield name, node.value, annotation

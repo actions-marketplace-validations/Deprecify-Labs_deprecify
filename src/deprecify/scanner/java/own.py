@@ -13,7 +13,7 @@ from pathlib import Path
 from tree_sitter import Node, Parser
 
 from deprecify.known_apis import match_java
-from deprecify.scanner.java.syntax import named, node_text
+from deprecify.scanner.java.syntax import java_files, named, node_text
 
 
 @dataclass
@@ -59,13 +59,7 @@ def _classes(root: Node, package: str, imports: dict[str, str], methods: Methods
 
 def project_methods(sources: list[Path], root: Path, java) -> Methods:
     methods = Methods()
-    for path in sources:
-        if path.suffix != ".java":
-            continue
-        try:
-            text = path.read_text(encoding="utf-8-sig", errors="replace")
-        except OSError:
-            continue
+    for path, text in java_files(sources):
         tree = Parser(java).parse(text.encode("utf-8"))
         package = next((node_text(named(n)[0]) for n in named(tree.root_node)
                         if n.type == "package_declaration" and named(n)), "")  # fmt: skip

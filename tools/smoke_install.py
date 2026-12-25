@@ -1,13 +1,13 @@
 """Use an installed copy of Deprecify the way a person would, on any OS.
 
-    python tools/smoke_install.py PATH-TO-deprecify --installer pip|pipx|uv [--without-ui]
+    python tools/smoke_install.py PATH-TO-deprecify --installer pip|pipx|uv [--without-extras]
 
 CI installs the built wheel with pip, pipx and uv tool on Linux, macOS and Windows, then
 runs this against the command that install put on disk. It checks what the test suite,
 which runs from the repository, can't: that the wheel carries every file it needs (the
-knowledge base, the dashboard's page and scripts), that the command starts, and that
-output piped to a file is UTF-8. --without-ui checks that the dashboard, with its extra
-missing, names the right installer and the command that adds it.
+knowledge base, the tables of the audit, the dashboard's page and scripts), that the command
+starts, and that output piped to a file is UTF-8. --without-extras also checks that the MCP
+server, with its extra missing, names the right installer and the command that adds it.
 """
 
 from __future__ import annotations
@@ -51,11 +51,20 @@ def check_and_fix(exe: str, work: Path) -> None:
     print(f"check: {len(report['findings'])} findings; migrate --apply rewrote app.py")
 
 
-def without_ui(exe: str, installer: str, work: Path) -> None:
-    done = run(exe, "ui", str(work), "--no-browser", ok=(1, 2))
-    said = done.stderr
+def audit(exe: str, work: Path) -> None:
+    """Everything at once, offline, and as one page."""
+    found = json.loads(run(exe, "audit", str(work), "--offline", "--format", "json").stdout)
+    assert found["problems"], "the audit found nothing in the sample app"
+    page = work.parent / "report.html"
+    run(exe, "audit", str(work), "--offline", "--format", "html", "-o", str(page))
+    assert "<html" in page.read_text(encoding="utf-8")[:200].lower(), "the report isn't a page"
+    print(f"audit: {len(found['problems'])} problems, a score of {found['score']['now']}")
+
+
+def without_extras(exe: str, installer: str) -> None:
+    said = run(exe, "mcp", ok=(1, 2)).stderr
     assert f"installed with {installer})" in said and FIXED[installer] in said, said
-    print(f"ui without its extra says how to add it with {installer}:", said.splitlines()[-1])
+    print(f"mcp without its extra says how to add it with {installer}:", said.splitlines()[-1])
 
 
 def _lines(stream, into: queue.Queue) -> None:
@@ -67,7 +76,7 @@ def get(url: str, token: str | None = None) -> bytes:
     request = urllib.request.Request(url)
     if token:
         request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 (our own server)
+    with urllib.request.urlopen(request, timeout=5) as response:  # our own server
         return response.read()
 
 
@@ -93,20 +102,26 @@ def dashboard(exe: str, work: Path) -> None:
         base, token = url.split("#token=")
         page = get(base)
         assert b"app.js" in page, page[:300]
-        for asset in ("assets/app.js", "assets/app.css", "assets/icon.svg"):
-            assert get(base + asset), asset
+        for asset in (
+            "app.js",
+            "pages/overview.js",
+            "app.css",
+            "theme.css",
+            "fonts/funnel-sans.woff2",
+        ):
+            assert get(f"{base}assets/{asset}"), asset
         deadline = time.monotonic() + 60
         while True:
             try:
                 report = json.loads(get(base + "api/report", token))
-                if report.get("apis"):
+                if report.get("services"):
                     break
             except OSError:
                 pass  # still starting
             if time.monotonic() > deadline:
                 sys.exit("the dashboard never served a report")
             time.sleep(0.5)
-        print(f"dashboard: page, scripts and a report of {len(report['apis'])} APIs at {base}")
+        print(f"dashboard: page, scripts and a score of {report['score']['now']} at {base}")
     finally:
         server.terminate()
         server.wait(timeout=30)
@@ -116,16 +131,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("exe")
     parser.add_argument("--installer", choices=FIXED, required=True)
-    parser.add_argument("--without-ui", action="store_true")
+    parser.add_argument("--without-extras", action="store_true")
     args = parser.parse_args()
     exe = shutil.which(args.exe) or args.exe
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp) / "app"
         shutil.copytree(APP, work)
-        if args.without_ui:
-            without_ui(exe, args.installer, work)
-            return
+        if args.without_extras:
+            without_extras(exe, args.installer)
         dashboard(exe, work)
+        audit(exe, work)
         check_and_fix(exe, work)
 
 

@@ -3,19 +3,16 @@ then run Jest, Vitest, Mocha or `node --test` with their own results and coverag
 
 from __future__ import annotations
 
-import json
-import re
 from pathlib import Path
 
 from deprecify.scanner.javascript.grammar import EXTENSIONS
+from deprecify.verify.node_version import package, version
 from deprecify.verify.reports import istanbul, jest, junit, lcov
 from deprecify.verify.runner import OUT, Run
 
-NODES = (20, 22, 24)  # node:<n>-bookworm-slim images
-DEFAULT = 22
 INSTALLS = (
     ("pnpm-lock.yaml", "corepack pnpm install --frozen-lockfile"),
-    ("yarn.lock", "corepack yarn install --frozen-lockfile"),
+    ("yarn.lock", "YARN_NODE_LINKER=node-modules corepack yarn install --frozen-lockfile"),
     ("package-lock.json", "npm ci --no-audit --no-fund"),
     ("npm-shrinkwrap.json", "npm ci --no-audit --no-fund"),
 )
@@ -34,6 +31,7 @@ TESTS = {
 
 class NodeTools:
     kind, files = "node", tuple(sorted(EXTENSIONS))
+    manifests = ("package.json", *(lock for lock, _ in INSTALLS))
 
     def __init__(self, runner: str, install: str, node: int, deps: set[str]) -> None:
         self.runner, self.install, self.deps = runner, install, deps
@@ -68,25 +66,9 @@ class NodeTools:
         return Run(found, ran, measured=code)
 
 
-def _node(root: Path, data: dict) -> int:
-    """The Node.js major to run: .nvmrc or .node-version, else engines.node's lowest."""
-    for file in (root / ".nvmrc", root / ".node-version"):
-        if file.is_file() and (m := re.search(r"\d+", file.read_text(encoding="utf-8"))):
-            return min((n for n in NODES if n >= int(m[0])), default=NODES[-1])
-    lowest = re.search(r"\d+", str(data.get("engines", {}).get("node", "")))
-    want = int(lowest[0]) if lowest else DEFAULT
-    return min((n for n in NODES if n >= want), default=NODES[-1])
-
-
 def plan(root: Path) -> NodeTools | None:
     """How to test a JavaScript project, or None when it has no test runner this knows."""
-    path = root / "package.json"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(data, dict):
-        return None
+    data = package(root)
     deps = {*data.get("dependencies", {}), *data.get("devDependencies", {})}
     script = str(data.get("scripts", {}).get("test", ""))
     runner = next((r for r in ("vitest", "jest", "mocha") if r in deps or r in script), None)
@@ -96,5 +78,5 @@ def plan(root: Path) -> NodeTools | None:
     install = next(
         (c for lock, c in INSTALLS if (root / lock).is_file()), "npm install --no-audit --no-fund"
     )
-    node = max(_node(root, data), 22) if runner == "node" else _node(root, data)  # junit: 22+
+    node = max(version(root), 22) if runner == "node" else version(root)  # junit: 22+
     return NodeTools(runner, install, node, deps)

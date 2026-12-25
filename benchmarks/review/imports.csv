@@ -1,0 +1,42 @@
+repo,file,regular expression,scanner,verdict
+567-labs/instructor,examples/codegen-from-schema/create_fastapi_app.py,openai,,scanner right: the import is inside a string
+Mintplex-Labs/anything-llm,server/utils/ImageGenerators/base.js,openai,,scanner right: only in a comment
+Mintplex-Labs/anything-llm,server/utils/agents/aibitat/providers/helpers/tooled.js,openai,,scanner right: only in a comment
+Mintplex-Labs/anything-llm,server/utils/helpers/chat/LLMPerformanceMonitor.js,openai,,scanner right: only in a comment
+Mintplex-Labs/anything-llm,server/utils/telegramBot/utils/commands/index.js,telegram,,scanner right: only in a comment
+TwilioDevEd/api-snippets,rest/taskrouter/taskchannels/instance/post/example-1/example-1.9.x.py,twilio,,"the file doesn't parse, and is reported as unread"
+TwilioDevEd/api-snippets,video/rest/rooms/participants/unsubscribe-media-transcriber/update-customer-rules.9.x.py,twilio,,"the file doesn't parse, and is reported as unread"
+TwilioDevEd/api-snippets,video/rest/rooms/participants/update-subscribe-rules-static/update-customer-rules.9.x.py,twilio,,"the file doesn't parse, and is reported as unread"
+assafelovic/gpt-researcher,tests/test_vector_store_empty_load.py,langchain-core,,scanner right: the import is inside a string
+danny-avila/LibreChat,api/typedefs.js,anthropic cohere google-generativeai openai,,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-anthropic/src/utils/prompts.ts,anthropic langchain langchain-core,anthropic langchain-core,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/azure/chat_models/index.ts,langchain-core langchain-openai,langchain-core,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/chat_models/index.ts,langchain-core langchain-openai,langchain-core,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/llms.ts,langchain langchain-core openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/applyPatch.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/codeInterpreter.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/computerUse.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/fileSearch.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/imageGeneration.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/localShell.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/mcp.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/shell.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/toolSearch.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/tools/webSearch.ts,langchain-core langchain-openai openai,langchain-core openai,scanner right: only in a comment
+langchain-ai/langchainjs,libs/providers/langchain-openai/src/utils/prompts.ts,langchain langchain-core openai,langchain-core openai,scanner right: only in a comment
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiAudioTranscriptionModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiChatModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiEmbeddingModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiImageModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiLanguageModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiStreamingChatModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-azure-open-ai/src/main/java/dev/langchain4j/model/azure/spi/AzureOpenAiStreamingLanguageModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-google-ai-gemini/src/main/java/dev/langchain4j/model/googleai/BatchRequestResponse.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-google-ai-gemini/src/main/java/dev/langchain4j/model/googleai/GeminiEmbeddingRequestResponse.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-vertex-ai-gemini/src/main/java/dev/langchain4j/model/vertexai/gemini/spi/VertexAiGeminiChatModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+langchain4j/langchain4j,langchain4j-vertex-ai-gemini/src/main/java/dev/langchain4j/model/vertexai/gemini/spi/VertexAiGeminiStreamingChatModelBuilderFactory.java,langchain4j,,scanner right: the project's own class
+openai/openai-agents-python,tests/fixtures/run_state/generate_corpus.py,openai,,scanner right: the import is inside a string
+pydantic/pydantic-ai,.github/scripts/test_latest_versions_canary_report.py,cohere,,scanner right: the import is inside a string
+pydantic/pydantic-ai,tests/test_refactor_capture.py,anthropic openai,anthropic,scanner right: the import is inside a string
+spring-projects/spring-ai,models/spring-ai-anthropic/src/main/java/org/springframework/ai/anthropic/AnthropicSetup.java,anthropic spring-ai,anthropic,scanner right: the project's own class
+spring-projects/spring-ai,models/spring-ai-openai/src/main/java/org/springframework/ai/openai/setup/OpenAiSetup.java,openai spring-ai,openai,scanner right: the project's own class

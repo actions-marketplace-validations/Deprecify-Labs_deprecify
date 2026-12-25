@@ -3,3 +3,22 @@ Copyright 2026 Deprecify Labs
 
 This product is licensed under the Apache License, Version 2.0.
 See the LICENSE file for details.
+
+The dashboard and the HTML reports include these fonts, each under the SIL Open Font License,
+Version 1.1 (src/deprecify/theme/fonts/OFL.txt):
+
+  Funnel Display and Funnel Sans, Copyright 2023 The Funnel Project Authors
+  (https://github.com/Dicotype/Funnel)
+  JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
+  (https://github.com/JetBrains/JetBrainsMono)
+
+The daily security list, which the package downloads and doesn't contain, is made from:
+
+  The GitHub Advisory Database (https://github.com/github/advisory-database) and the
+  PyPI Advisory Database (https://github.com/pypa/advisory-database), each under
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Malicious Packages by the OpenSSF (https://github.com/ossf/malicious-packages),
+  under the Apache License, Version 2.0
+
+They are read through OSV.dev (https://osv.dev). Deprecify joins entries that describe the same
+problem, and keeps the name, versions, seriousness, title and date of each.

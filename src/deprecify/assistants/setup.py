@@ -26,6 +26,12 @@ Before adding or changing an AI model ID, an SDK call or an API endpoint, check 
 Deprecify's `is_retired` tool. If it is retired or deprecated, use the replacement it names
 and link the provider's notice. To see what this repository already uses that is affected,
 call `check_code`; to fix it, show the user `plan_migration` before `apply_migration`.
+
+## Packages
+
+Before adding or upgrading a package, ask Deprecify's `check_package`. Don't add one that is
+harmful or that doesn't exist, and use the version it names when this one has a known
+security problem. For everything that is wrong in this repository, call `audit_repository`.
 """
 # Where each assistant reads a project's MCP servers and its standing instructions.
 FILES = {

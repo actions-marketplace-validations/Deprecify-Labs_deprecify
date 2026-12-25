@@ -23,7 +23,7 @@ def _read(source: str) -> str:
     if source.startswith("https://"):
         request = urllib.request.Request(source, headers={"User-Agent": "deprecify-diff"})
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+            with urllib.request.urlopen(request, timeout=60) as response:
                 data = response.read(MAX_BYTES + 1)
         except OSError as exc:
             raise SpecError(f"{source}: {exc}") from exc
@@ -44,7 +44,7 @@ def load_spec(source: str) -> dict[str, Any]:
         document = json.loads(text)
     except ValueError:
         try:
-            document = yaml.load(text, Loader=_LOADER)  # noqa: S506 (a safe loader)
+            document = yaml.load(text, Loader=_LOADER)  # a safe loader
         except yaml.YAMLError as exc:
             raise SpecError(f"{source}: not valid JSON or YAML ({exc})") from exc
     if not isinstance(document, dict):

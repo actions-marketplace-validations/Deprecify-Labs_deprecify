@@ -25,7 +25,6 @@ from deprecify.known_apis.matching import (
 from deprecify.known_apis.model import (
     CATEGORIES,
     ECOSYSTEMS,
-    LANGUAGES,
     MAVEN,
     NPM,
     PYPI,
@@ -36,7 +35,7 @@ from deprecify.known_apis.packages import match_package, normalise_package
 from deprecify.known_apis.registry import BASE_URLS, KNOWN_APIS, PROVIDER_INFO, PROVIDERS
 
 __all__ = [
-    "BASE_URLS", "CATEGORIES", "ECOSYSTEMS", "KNOWN_APIS", "LANGUAGES", "MAVEN", "NPM",
+    "BASE_URLS", "CATEGORIES", "ECOSYSTEMS", "KNOWN_APIS", "MAVEN", "NPM",
     "PROVIDERS", "PROVIDER_INFO", "PYPI", "KnownApi", "Provider", "api_for", "match_import",
     "match_java", "match_npm_import", "match_package", "match_url", "normalise_package",
 ]  # fmt: skip

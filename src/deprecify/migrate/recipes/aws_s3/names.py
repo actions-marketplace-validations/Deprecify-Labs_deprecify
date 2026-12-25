@@ -37,7 +37,7 @@ CLASSES = {
         "S3Object", f"{V2}.services.s3.model.S3Object"),
     "com.amazonaws.services.s3.model.Bucket": ("Bucket", f"{V2}.services.s3.model.Bucket"),
 }  # fmt: skip
-IMPORTS = {simple: full for simple, full in CLASSES.values()}  # 2.x name -> its import
+IMPORTS = dict(CLASSES.values())  # 2.x name -> its import
 REQUEST_BODY = f"{V2}.core.sync.RequestBody"
 URI = "java.net.URI"
 

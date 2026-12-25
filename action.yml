@@ -1,20 +1,23 @@
-# Deprecify as a GitHub Action. Docs: README, "GitHub Action".
+# Deprecify as a GitHub Action. Docs: docs/GUIDE.md, "Pull requests from CI (GitHub Action)".
 name: Deprecify
-description: Find deprecated APIs and retired AI models in your code, and open pull requests that fix them, checked by your tests.
+description: Find API shutdowns, unsafe packages, licence conflicts and risky code, and open pull requests with tested fixes.
 author: Deprecify Labs
-branding:
-  icon: refresh-cw
+branding: # GitHub allows only a Feather icon and a set color here, not an image
+  icon: sunset
   color: blue
 
 inputs:
   mode:
     description: "check: report what is affected (code scanning, a job summary, a pull request comment). migrate: open one pull request per recipe with the fix."
     default: check
+  audit:
+    description: "check: look for everything, not only shutdowns: security problems, harmful packages, your own code, licences and old packages. A pull request's comment says what it adds."
+    default: "false"
   path:
     description: Folder to check or migrate.
     default: "."
   fail-on:
-    description: "check: fail when something is overdue, due within 90 days (soon), or at all (any). Empty: never fail."
+    description: "check: fail when something is overdue, due within 90 days (soon), or at all (any). With audit: when a problem is this serious or worse (critical, high, medium or low), and on a pull request only when it's new. Empty: never fail."
     default: ""
   sarif:
     description: "check: upload results to code scanning (needs security-events: write)."
@@ -40,8 +43,14 @@ inputs:
 
 outputs:
   findings:
-    description: "check: how many deprecations affect the code."
-    value: ${{ steps.check.outputs.findings }}
+    description: "check: how many deprecations affect the code; with audit, how many problems of every kind."
+    value: ${{ steps.check.outputs.findings || steps.audit.outputs.findings }}
+  score:
+    description: "check with audit: the health score, from 1 to 100."
+    value: ${{ steps.audit.outputs.score }}
+  report:
+    description: "check with audit: the path of the report, one HTML file without code in it, for actions/upload-artifact."
+    value: ${{ steps.audit.outputs.report }}
   pull-requests:
     description: "migrate: the pull requests opened or updated, separated by spaces."
     value: ${{ steps.migrate.outputs.pull-requests }}
@@ -53,7 +62,7 @@ runs:
       with:
         version: "0.11.26"
     - id: check
-      if: inputs.mode == 'check'
+      if: inputs.mode == 'check' && inputs.audit != 'true'
       shell: bash
       run: '"$GITHUB_ACTION_PATH/action/check.sh"'
       env:
@@ -62,6 +71,19 @@ runs:
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_KIT: ${{ inputs.kit }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
+        ACTION_REF: ${{ github.action_ref }}
+    - id: audit
+      if: inputs.mode == 'check' && inputs.audit == 'true'
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/action/audit.sh"'
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_KIT: ${{ inputs.kit }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
         GH_TOKEN: ${{ inputs.token }}
         ACTION_REF: ${{ github.action_ref }}
     - if: inputs.mode == 'check' && inputs.sarif == 'true'

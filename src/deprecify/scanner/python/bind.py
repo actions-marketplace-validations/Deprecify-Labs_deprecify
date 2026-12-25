@@ -6,7 +6,7 @@ import ast
 
 from deprecify.scanner.python.bindings import Binding, Sdk, Text
 from deprecify.scanner.python.resolve import Resolver
-from deprecify.scanner.python.syntax import TYPING_WRAPPERS, dotted, is_none
+from deprecify.scanner.python.syntax import is_none, wrapped
 
 
 class Binder(Resolver):
@@ -30,34 +30,19 @@ class Binder(Resolver):
 
     def _annotation_binding(self, annotation: ast.AST | None) -> Sdk | None:
         """`client: OpenAI` and `Optional[OpenAI]` mean an OpenAI instance."""
-        if annotation is None:
-            return None
         if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
             try:
                 annotation = ast.parse(annotation.value, mode="eval").body
             except SyntaxError:
                 return None
         if isinstance(annotation, ast.BinOp) and isinstance(annotation.op, ast.BitOr):
-            return self._annotation_binding(annotation.left) or self._annotation_binding(
-                annotation.right
-            )
+            left = self._annotation_binding(annotation.left)
+            return left or self._annotation_binding(annotation.right)
         if isinstance(annotation, ast.Subscript):
-            wrapper = dotted(annotation.value)
-            if not wrapper or wrapper[-1] not in TYPING_WRAPPERS:
-                return None
-            inner = annotation.slice
-            items = inner.elts if isinstance(inner, ast.Tuple) else [inner]
-            if wrapper[-1] == "Annotated":
-                items = items[:1]
-            for item in items:
-                binding = self._annotation_binding(item)
-                if binding:
-                    return binding
-            return None
+            return next(filter(None, map(self._annotation_binding, wrapped(annotation))), None)
         if isinstance(annotation, (ast.Name, ast.Attribute)):
             resolved = self._resolve(annotation)
-            if resolved:
-                return Sdk(resolved.api, resolved.symbol + "()")
+            return Sdk(resolved.api, resolved.symbol + "()") if resolved else None
         return None
 
     def _assign(self, target: ast.AST, binding: Binding, value: ast.AST | None = None) -> None:

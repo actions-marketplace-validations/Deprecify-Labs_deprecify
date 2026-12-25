@@ -28,6 +28,16 @@ def dotted(node: ast.AST) -> list[str] | None:
     return None
 
 
+def wrapped(annotation: ast.Subscript) -> list[ast.AST]:
+    """The types in Optional[...], Annotated[...] and the like. None for any other generic type."""
+    wrapper = dotted(annotation.value)
+    if not wrapper or wrapper[-1] not in TYPING_WRAPPERS:
+        return []
+    inner = annotation.slice
+    items = inner.elts if isinstance(inner, ast.Tuple) else [inner]
+    return items[:1] if wrapper[-1] == "Annotated" else items
+
+
 def is_none(node: ast.AST | None) -> bool:
     return isinstance(node, ast.Constant) and node.value is None
 

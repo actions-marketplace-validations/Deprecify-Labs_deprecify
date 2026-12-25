@@ -5,7 +5,7 @@ oai.api_key = "sk-test"
 oai.organization = "org-1"
 oai.api_base = "https://proxy.example.com/v1"
 async_client = oai.AsyncOpenAI(
-    api_key=oai.api_key or os.environ.get("OPENAI_API_KEY", ""),
+    api_key=oai.api_key or os.environ.get("OPENAI_API_KEY", "none"),
     organization=oai.organization,
     base_url=oai.api_base,
 )

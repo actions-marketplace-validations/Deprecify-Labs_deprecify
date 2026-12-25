@@ -1,0 +1,48 @@
+# What each check on your own code says. The checks themselves are in the files beside this one.
+
+[secret]
+severity = "critical"
+title = "{name} key written in the code"
+when = "Change the key"
+why = "Anyone who can read this code can use the key. It stays in Git's history, also after somebody takes it out."
+fix = "Make a new key and switch this one off. Then keep the new one outside the code, such as in an environment variable."
+
+[sql]
+severity = "high"
+title = "Database query built from what a user sends"
+when = "Can be attacked"
+why = "What a user types becomes part of the query, so somebody can write a query of their own there and read, change or delete the data."
+fix = "Give the values to the database apart from the query, such as execute(\"… WHERE id = ?\", [id])."
+source = "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+
+[tls-off]
+severity = "medium"
+title = "Certificate check switched off"
+when = "Can be listened to"
+why = "The connection doesn't check who is on the other side, so somebody in between can read and change what is sent."
+fix = "Take the setting out. If the other side has a certificate of its own, name that certificate instead."
+source = "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+
+[workflow-run]
+severity = "high"
+title = "GitHub workflow runs text that anyone can write"
+when = "Can be attacked"
+why = "The title or text of an issue or pull request goes straight into a command, so whoever writes it can run commands with this workflow's rights."
+fix = "Put the text in an environment variable (env:) and use \"$NAME\" in the command."
+source = "https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks"
+
+[action-branch]
+severity = "medium"
+title = "GitHub workflow uses the newest code of an action"
+when = "Can change any day"
+why = "The action is named by its branch, so every new commit there runs in your workflow at once, with its rights."
+fix = "Name the action by the full commit of a release, with the version beside it as a comment."
+source = "https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions"
+
+[action-tag]
+severity = "low"
+title = "GitHub workflows use actions that can change"
+when = "Can change"
+why = "These actions are named by a version tag. Whoever owns the action, or breaks into it, can move the tag to other code."
+fix = "Name each action by the full commit of the release, with the version beside it as a comment. Dependabot keeps both up to date."
+source = "https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions"

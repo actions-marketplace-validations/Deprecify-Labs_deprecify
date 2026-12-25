@@ -5,12 +5,11 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.java.bindings import Binding, Sdk, Text
-from deprecify.scanner.java.containers import (
-    NEW_ELEMENTS,
-    SAME_ELEMENTS,
-)
+from deprecify.scanner.java.containers import NEW_ELEMENTS, SAME_ELEMENTS
 from deprecify.scanner.java.resolve import Resolver
-from deprecify.scanner.java.syntax import named, node_text, operands
+from deprecify.scanner.java.syntax import inside, joined, node_text
+
+PIECES = ("string_fragment", "multiline_string_fragment", "escape_sequence")
 
 
 class Values(Resolver):
@@ -23,8 +22,7 @@ class Values(Resolver):
         if container is not None:
             return container.element
         if node.type == "parenthesized_expression":
-            children = named(node)
-            return self._element_of(children[0]) if children else None
+            return self._element_of(inside(node))
         if node.type == "method_invocation":
             name = node_text(node.child_by_field_name("name"))
             obj = node.child_by_field_name("object")
@@ -43,37 +41,15 @@ class Values(Resolver):
         """Best-effort value of a string expression; a known prefix is enough for URLs."""
         if node is None:
             return None
-        kind = node.type
-        if kind == "string_literal":
-            return "".join(
-                node_text(c)
-                for c in node.children
-                if c.type in ("string_fragment", "multiline_string_fragment", "escape_sequence")
-            )
-        if kind == "identifier":
-            binding = self._lookup(node_text(node))[1]
-            return binding.value if isinstance(binding, Text) else None
-        if kind == "field_access":
-            obj = node.child_by_field_name("object")
-            if obj is not None and obj.type == "this":
-                binding = self._field(node_text(node.child_by_field_name("field")))
-                return binding.value if isinstance(binding, Text) else None
-            return None
-        if kind == "binary_expression" and node_text(node.child_by_field_name("operator")) == "+":
-            parts = operands(node)  # stop at the first part that isn't known
-            text = self._static_string(parts[0])
-            if text is None:
-                return None
-            for part in parts[1:]:
-                value = self._static_string(part)
-                if value is None:
-                    break
-                text += value
-            return text
-        if kind == "parenthesized_expression":
-            children = named(node)
-            return self._static_string(children[0]) if children else None
-        return None
+        if node.type == "string_literal":
+            return "".join(node_text(c) for c in node.children if c.type in PIECES)
+        if node.type == "parenthesized_expression":
+            return self._static_string(inside(node))
+        if node.type == "binary_expression":
+            added = node_text(node.child_by_field_name("operator")) == "+"
+            return joined(node, self._static_string) if added else None
+        binding = self._bound(node)
+        return binding.value if isinstance(binding, Text) else None
 
     def _declared(self, type_node: Node | None, value: Node | None) -> Binding:
         """What a declaration binds.

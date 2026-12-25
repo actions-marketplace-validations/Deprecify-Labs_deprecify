@@ -8,7 +8,6 @@ from typing import Annotated
 import typer
 
 from deprecify.cli.common import Exclude, fail
-from deprecify.extras import missing
 
 MIN_PASSWORD = 12
 Host = typer.Option(
@@ -25,7 +24,9 @@ Password = typer.Option(
 
 
 def ui(
-    path: Annotated[Path, typer.Argument(help="Repository to show.")] = Path("."),
+    path: Annotated[
+        Path, typer.Argument(help="Repository to show, or a report saved as JSON.")
+    ] = Path("."),
     port: Annotated[int, typer.Option("--port", help="Port, or the next free one.")] = 8787,
     host: Annotated[str, Host] = "127.0.0.1",
     password: Annotated[str | None, Password] = None,
@@ -34,13 +35,13 @@ def ui(
     ] = False,
     exclude: Exclude = None,
 ) -> None:
-    """Open a dashboard of your APIs, their deadlines and the code that uses them."""
+    """Open the dashboard: a health score, every problem and what to fix first."""
     try:
         from deprecify.ui.serve import LOOPBACK, run
     except ImportError as exc:
-        fail(missing("the dashboard", "ui", exc))
-    if not path.is_dir():
-        fail(f"not a directory: {path}")
+        fail(f"the dashboard couldn't start: {exc}. Install Deprecify again to repair it")
+    if not path.exists() or not (path.is_dir() or path.suffix == ".json"):
+        fail(f"not a directory, or a report saved as JSON: {path}")
     if not 0 <= port <= 65535:
         fail("--port must be between 0 and 65535")
     if host not in LOOPBACK and not password:
@@ -57,5 +58,7 @@ def ui(
             open_browser=not no_browser,
             say=lambda text: typer.echo(text, err=True),
         )
+    except ValueError as exc:  # a file that isn't a report
+        fail(str(exc))
     except OSError as exc:
         fail(f"can't listen on {host}:{port}: {exc}")

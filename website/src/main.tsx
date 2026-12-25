@@ -1,13 +1,7 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/funnel-display';
-import '@fontsource-variable/funnel-sans';
-import '@fontsource-variable/jetbrains-mono';
-import './styles/index.css';
-import App from './App.tsx';
+import { hydrateRoot } from 'react-dom/client';
+import { App } from './App.tsx';
+import './site.css';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const path = location.pathname.replace(/(.)\/$/, '$1').replace(/\.html$/, '').replace(/^\/index$/, '/');
+const { built = '' } = document.documentElement.dataset;
+hydrateRoot(document.getElementById('root')!, <App path={path} built={built} />);

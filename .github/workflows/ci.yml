@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -30,13 +30,13 @@ jobs:
       - name: Install website dependencies
         run: npm ci
         working-directory: website
-      - name: Test website utilities
+      - name: Test what the pages work out
         run: npm test
         working-directory: website
       - name: Type-check website
         run: npm run lint
         working-directory: website
-      - name: Build website
+      - name: Build every page, and check every link
         run: npm run build
         working-directory: website
 
@@ -108,12 +108,13 @@ jobs:
 
       # The built wheel, installed with pip, pipx and uv tool, then used: the dashboard,
       # check, and migrate --apply. Catches a file missing from the wheel, or something
-      # that only works from the repository. First without the dashboard's extra, to check
-      # its message names the right installer and the command that adds it.
+      # that only works from the repository. Without extras, so it also checks that the MCP
+      # server's message names the right installer and the command that adds its extra. Then
+      # with [ui], which people have from 1.x: it adds nothing now, and must still install.
       - name: Build the wheel
         if: matrix.smoke
         run: uv build --wheel --out-dir dist
-      - name: Install it with pip, pipx and uv, without extras and then with the dashboard's
+      - name: Install it with pip, pipx and uv, then use it
         if: matrix.smoke
         run: |
           wheel=$(ls dist/*.whl)
@@ -140,9 +141,9 @@ jobs:
           for installer in pip pipx uv; do
             echo "::group::$installer"
             install "$installer" ""
-            "$python" tools/smoke_install.py "$exe" --installer "$installer" --without-ui
+            "$python" tools/smoke_install.py "$exe" --installer "$installer" --without-extras
             install "$installer" "[ui]"
-            "$python" tools/smoke_install.py "$exe" --installer "$installer"
+            "$exe" --version
             echo "::endgroup::"
           done
 

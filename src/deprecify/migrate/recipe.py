@@ -24,15 +24,18 @@ class Recipe:
     requirement_note = ""  # said on each manifest the requirement changes
 
     def matches(self, entry) -> bool:
-        """Whether this recipe fixes what a knowledge-base entry flags."""
         return entry.id in self.entries
 
     def also(self, text: str) -> bool:
-        """Whether to look at a file that no finding points to (tests that name a mock target)."""
+        """Whether to look at a file no finding points to (tests that name a mock target)."""
         return False
 
     def rewrite(self, text: str, file: str, sites: list[CallSite], kb) -> tuple[str, list[Note]]:
         raise NotImplementedError
+
+    def settle(self, done: dict[str, tuple[str, str, list[Note]]]) -> dict:
+        """file -> before, after, notes: where a change to one file depends on another's."""
+        return done
 
     def manifest_edit(self, text: str, file: str, used) -> tuple[str, list[Note]]:
         """A manifest, with `requirement` set. `used(text)`: is `text` still in some source?"""
@@ -43,9 +46,8 @@ class Recipe:
             return text, [Note(file, 1, self.id, f"Update the lockfile for {package}{spec}")]
         after = set_requirement(text, file, package, spec)
         if after != text:
-            return after, [Note(file, 1, self.id, self.requirement_note)] * bool(
-                self.requirement_note
-            )
+            said = self.requirement_note
+            return after, [Note(file, 1, self.id, said)] if said else []
         if file.endswith(("setup.py", "setup.cfg")):
             return text, [Note(file, 1, self.id, f"Change {package} here to {package}{spec}")]
         return text, []

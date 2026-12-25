@@ -1,0 +1,68 @@
+# When each language version stops getting security updates, from its own project's page.
+# Checked on 25 December 2026. A date that the project gives as a month is that month's last day.
+
+[python]
+title = "Python"
+source = "https://devguide.python.org/versions/"
+newest = "3.14"
+[python.ends]
+"2.7" = 2020-01-01
+"3.4" = 2019-03-18
+"3.5" = 2020-09-30
+"3.6" = 2021-12-23
+"3.7" = 2023-06-27
+"3.8" = 2024-10-07
+"3.9" = 2025-10-31
+"3.10" = 2026-10-01
+"3.11" = 2027-10-31
+"3.12" = 2028-10-31
+"3.13" = 2029-10-31
+"3.14" = 2030-10-31
+"3.15" = 2031-10-31
+
+[node]
+title = "Node.js"
+source = "https://github.com/nodejs/Release#release-schedule"
+newest = "24"
+[node.ends]
+"8" = 2019-12-31
+"9" = 2018-06-30
+"10" = 2021-04-30
+"11" = 2019-06-01
+"12" = 2022-04-30
+"13" = 2020-06-01
+"14" = 2023-04-30
+"15" = 2021-06-01
+"16" = 2023-09-11
+"17" = 2022-06-01
+"18" = 2025-04-30
+"19" = 2023-06-01
+"20" = 2026-04-30
+"21" = 2024-06-01
+"22" = 2027-04-30
+"23" = 2025-06-01
+"24" = 2028-04-30
+"25" = 2026-06-01
+"26" = 2029-04-30
+"27" = 2030-04-30
+
+# Eclipse Temurin's dates, the builds most people use. Other makers have dates of their own.
+[java]
+title = "Java"
+source = "https://adoptium.net/support/"
+newest = "25"
+[java.ends]
+"8" = 2032-12-31
+"11" = 2032-01-31
+"16" = 2021-09-30
+"17" = 2029-01-31
+"18" = 2022-09-30
+"19" = 2023-03-31
+"20" = 2023-09-30
+"21" = 2031-09-30
+"22" = 2024-09-30
+"23" = 2025-03-31
+"24" = 2025-09-30
+"25" = 2033-09-30
+"26" = 2026-09-30
+"27" = 2027-03-31

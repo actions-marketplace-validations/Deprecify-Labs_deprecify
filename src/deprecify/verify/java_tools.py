@@ -24,6 +24,7 @@ CENTRAL = "https://repo1.maven.org/maven2/org/jacoco/"
 
 class JavaTools:
     kind, files = "java", (".java",)
+    manifests = ("pom.xml", ".gradle", ".gradle.kts", ".versions.toml", ".lockfile")
 
     def __init__(self, build: str, image: str, cache: Path) -> None:
         self.build, self.image, self.cache = build, image, cache
@@ -46,7 +47,7 @@ class JavaTools:
             if not kept.is_file():
                 kept.parent.mkdir(parents=True, exist_ok=True)
                 url = CENTRAL + path.format(v=JACOCO)
-                with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
+                with urllib.request.urlopen(url, timeout=60) as response:
                     kept.write_bytes(response.read())
             shutil.copy(kept, tree / OUT / "jacoco" / name)
 

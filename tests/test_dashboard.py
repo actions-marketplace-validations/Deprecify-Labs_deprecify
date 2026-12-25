@@ -10,18 +10,18 @@ import threading
 import time
 import urllib.request
 from datetime import date
-from importlib import resources
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
+from deprecify.audit import audit, to_dict
 from deprecify.cli import app as cli
-from deprecify.deprecations import check
 from deprecify.ui import serve
-from deprecify.ui.report import to_dict
-from deprecify.ui.server import ASSETS, create_app
+from deprecify.ui.assets import ASSETS, TYPES
+from deprecify.ui.saved import opened
+from deprecify.ui.server import create_app
 from deprecify.ui.state import State
 
 runner = CliRunner()
@@ -48,8 +48,8 @@ def _repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _run(root, exclude):
-    return check(root, exclude=exclude, as_of=date(2026, 12, 13))
+def _run(root, exclude, say=None):
+    return audit(root, exclude=exclude, as_of=date(2026, 12, 13))
 
 
 def _scanned(state: State) -> State:
@@ -69,17 +69,6 @@ def _state(tmp_path: Path, exclude=()) -> State:
 def _client(state: State) -> TestClient:
     app = create_app(state, TOKEN, serve.allowed_hosts("127.0.0.1", 8787))
     return TestClient(app, base_url=BASE, headers={"Authorization": f"Bearer {TOKEN}"})
-
-
-def test_data_is_the_json_of_scan_and_check_plus_a_row_per_api(tmp_path):
-    data = to_dict(_run(_repo(tmp_path), []))
-    assert set(data) == {"scan", "check", "apis"}
-    assert data["check"]["as_of"] == "2026-12-13" and data["scan"]["files_scanned"] == 2
-    first, second = data["apis"]
-    assert (first["provider"], first["version"], first["worst"]) == ("openai", "0.28.1", "overdue")
-    assert first["findings"] and first["places"] >= 3 and first["files"] == 1
-    assert (second["provider"], second["declared"]) == ("stripe", "stripe>=7")
-    assert second["worst"] is None
 
 
 def test_code_is_shown_only_for_files_the_scan_reported(tmp_path):
@@ -105,7 +94,7 @@ def test_code_is_never_read_through_a_link_that_leaves_the_folder(tmp_path):
     state = State(root, [], run=_run)
     state.rescan()
     _scanned(state)
-    assert state.data["scan"]["apis"], "the scan follows the link"
+    assert state.data["services"], "the scan follows the link"
     assert state.snippet("app.py", 1) is None
 
 
@@ -129,36 +118,110 @@ def test_other_host_names_are_refused(tmp_path):
 
 def test_only_the_bundled_files_are_served(tmp_path):
     client = _client(_state(tmp_path))
-    for name, media in ASSETS.items():
+    assert {"index.html", "app.js", "pages/overview.js", "theme.css"} <= set(ASSETS)
+    for name, body in ASSETS.items():
         response = client.get(f"/assets/{name}")
-        assert response.status_code == 200 and response.headers["content-type"] == media
-    for name in ("server.py", "..%2Fserver.py", "missing.js"):
+        assert response.status_code == 200 and response.content == body
+        assert response.headers["content-type"] == TYPES[Path(name).suffix]
+    for name in ("server.py", "..%2Fserver.py", "missing.js", "pages"):
         assert client.get(f"/assets/{name}").status_code == 404
 
 
-def test_report_code_and_rescan(tmp_path):
-    state = _state(tmp_path)
-    client = _client(state)
+def test_report_and_code(tmp_path):
+    client = _client(_state(tmp_path))
     report = client.get("/api/report").json()
-    assert report["status"]["state"] == "ready" and report["apis"][0]["provider"] == "openai"
+    assert report["status"]["state"] == "ready" and report["status"]["live"] is True
+    assert report["services"][0]["service"] == "OpenAI" and report["days"][0]["score"]
     assert client.get("/api/code", params={"file": "app.py", "line": "4"}).status_code == 200
     for params in ({"file": "app.py", "line": "x"}, {"file": "notes.txt", "line": "1"}, {}):
         assert client.get("/api/code", params=params).status_code == 404
-    for body in ([], {"exclude": "tests"}, {"exclude": [1]}, {"exclude": ["x" * 201]}):
-        assert client.post("/api/rescan", json=body).status_code == 400
-    assert client.post("/api/rescan", content=b"{").status_code == 400
-    response = client.post("/api/rescan", json={"exclude": ["billing.py", " "]})
-    assert response.status_code == 202 and response.json()["exclude"] == ["billing.py"]
+
+
+def test_ignore_a_problem_and_show_it_again(tmp_path):
+    client = _client(_state(tmp_path))
+    before = client.get("/api/report").json()
+    first = before["problems"][0]["id"]
+    body = {"problem": first, "reason": "Only in\nan old demo", "days": 30}
+    assert client.post("/api/ignore", json=body).status_code == 200
+    after = client.get("/api/report").json()
+    assert first not in {p["id"] for p in after["problems"]}
+    assert after["ignored"][0]["reason"] == "Only in an old demo" and after["ignored"][0]["until"]
+    assert after["score"]["now"] > before["score"]["now"], "without another scan"
+    assert "[[ignore]]" in (tmp_path / "deprecify.toml").read_text(encoding="utf-8")
+    body.pop("days")  # until it changes
+    assert client.post("/api/ignore", json=body).status_code == 200
+    assert client.get("/api/report").json()["ignored"][0]["until"] == ""
+    assert client.post("/api/unignore", json={"problem": first}).status_code == 200
+    assert client.get("/api/report").json()["problems"] == before["problems"]
+
+
+def test_folders_to_skip_and_bad_requests(tmp_path):
+    state = _state(tmp_path)
+    client = _client(state)
+    assert client.post("/api/skip", json={"skip": ["billing.py", "old/"]}).status_code == 200
+    assert client.post("/api/rescan", json={}).status_code == 202
     _scanned(state)
-    providers = [row["provider"] for row in client.get("/api/report").json()["apis"]]
-    assert providers == ["openai", "stripe"]  # stripe is still declared in requirements.txt
+    report = client.get("/api/report").json()
+    assert report["skip"] == ["billing.py", "old"] and report["read"]["files"] == 1
     assert client.get("/api/code", params={"file": "billing.py", "line": "2"}).status_code == 404
+    for path, body in [
+        ("ignore", {"problem": "nothing"}),
+        ("ignore", {"problem": report["problems"][0]["id"], "days": 7}),
+        ("skip", {"skip": "tests"}),
+        ("skip", {"skip": ["x" * 201]}),
+        ("skip", []),
+        ("settings", {"colours": "pink"}),
+        ("settings", {"token": "x"}),
+    ]:
+        assert client.post(f"/api/{path}", json=body).status_code == 400, body
+    assert client.post("/api/skip", content=b"{").status_code == 400
+    (tmp_path / "deprecify.toml").write_text("skip = 3", encoding="utf-8")
+    refused = client.post("/api/skip", json={"skip": []})
+    assert refused.status_code == 400 and "Correct the file first" in refused.json()["error"]
+    assert (tmp_path / "deprecify.toml").read_text(encoding="utf-8") == "skip = 3"
+
+
+def test_settings_belong_to_the_computer_not_the_project(tmp_path, data_folder):
+    client = _client(_state(tmp_path))
+    assert client.get("/api/settings").json()["colours"] == "light"
+    assert client.post("/api/settings", json={"colours": "dark"}).status_code == 200
+    assert client.get("/api/settings").json()["colours"] == "dark"
+    assert (data_folder / "settings.json").exists() and not (tmp_path / "deprecify.toml").exists()
+
+
+def test_the_report_can_be_saved_as_one_file(tmp_path):
+    client = _client(_state(tmp_path))
+    plain, full = (client.get("/api/page", params=p) for p in ({}, {"code": "1"}))
+    assert plain.headers["content-type"] == "application/octet-stream"
+    assert plain.text.startswith("<!DOCTYPE html>") and str(tmp_path) not in plain.text
+    assert len(full.text) > len(plain.text) and "import openai" in full.text
+
+
+def test_a_saved_report_opens_and_nothing_in_it_changes(tmp_path):
+    (tmp_path / "repo").mkdir()
+    data = to_dict(_run(_repo(tmp_path / "repo"), []))
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    state = opened(path, [])
+    client = _client(state)
+    assert state.rescan() is False
+    shown = client.get("/api/report").json()
+    assert shown["problems"] == data["problems"] and shown["status"]["live"] is False
+    assert client.get("/api/code", params={"file": "app.py", "line": "4"}).status_code == 404
+    first = {"problem": data["problems"][0]["id"]}
+    assert client.post("/api/ignore", json=first).status_code == 409
+    assert client.post("/api/settings", json={"colours": "auto"}).status_code == 200
+    for text, error in [("{", "can't read"), ("[]", "isn't a report"),
+                        (json.dumps({**data, "format": 99}), "newer Deprecify")]:  # fmt: skip
+        path.write_text(text, encoding="utf-8")
+        result = runner.invoke(cli, ["ui", str(path), "--no-browser"])
+        assert result.exit_code == 2 and error in result.output.replace("\n", " ")
 
 
 def test_the_page_waits_while_the_first_scan_runs(tmp_path):
     release = threading.Event()
 
-    def slow(root, exclude):
+    def slow(root, exclude, say):
         release.wait(10)
         return _run(root, exclude)
 
@@ -173,7 +236,7 @@ def test_the_page_waits_while_the_first_scan_runs(tmp_path):
 
 
 def test_a_failed_scan_is_reported(tmp_path):
-    def broken(root, exclude):
+    def broken(root, exclude, say):
         raise RuntimeError("disk on fire")
 
     state = State(tmp_path, [], run=broken)
@@ -181,15 +244,6 @@ def test_a_failed_scan_is_reported(tmp_path):
     _scanned(state)
     response = _client(state).get("/api/report")
     assert response.status_code == 503 and "disk on fire" in response.json()["error"]
-
-
-def test_the_page_never_builds_html_from_strings():
-    script = (resources.files("deprecify.ui") / "static" / "app.js").read_text(encoding="utf-8")
-    for risky in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-        assert risky not in script
-    page = (resources.files("deprecify.ui") / "static" / "index.html").read_text(encoding="utf-8")
-    assert "<script>" not in page and "style=" not in page  # the CSP allows neither
-    assert not re.search(r"(src|href)=\"https?:", page)  # nothing loaded from the web
 
 
 def test_bind_moves_on_when_the_port_is_taken():
@@ -255,12 +309,11 @@ def test_the_command_checks_its_options(tmp_path, monkeypatch):
     assert runner.invoke(cli, ["ui", str(tmp_path / "missing")]).exit_code == 2
 
 
-def test_the_command_says_how_to_install_the_extra(tmp_path, monkeypatch):
+def test_the_command_says_when_the_dashboard_is_damaged(tmp_path, monkeypatch):
     for module in ("deprecify.ui.serve", "starlette"):
         monkeypatch.setitem(__import__("sys").modules, module, None)
     result = runner.invoke(cli, ["ui", str(tmp_path)])
-    assert result.exit_code == 2 and "the dashboard needs the 'ui' extra" in result.output
-    assert "pip install" in result.output and '"deprecify[ui]"' in result.output
+    assert result.exit_code == 2 and "Install Deprecify again" in result.output
 
 
 def test_a_port_in_use_is_reported(tmp_path, monkeypatch):
@@ -297,9 +350,9 @@ def test_the_real_dashboard_opens_within_ten_seconds(tmp_path):
             time.sleep(0.05)
         else:
             pytest.fail("the dashboard didn't serve its data within 10 seconds")
-        assert report["apis"][0]["provider"] == "openai"
+        assert report["services"][0]["service"] == "OpenAI"
         with opener.open(base, timeout=1) as response:
-            assert b"/assets/app.js" in response.read()
+            assert b"assets/app.js" in response.read()
     finally:
         process.terminate()
         process.wait(10)

@@ -26,11 +26,9 @@ def _options(obj: Node | None) -> tuple[str, list[str]]:
     if obj.type != "object":
         return "", [text(obj)]
     bad, splices = [], []
-    for prop in obj.named_children:
+    for prop in (p for p in obj.named_children if p.type != "comment"):
         key_node = prop.child_by_field_name("key") if prop.type == "pair" else prop
         key = text(key_node).strip("'\"")
-        if prop.type == "comment":
-            continue
         if prop.type not in ("pair", "shorthand_property_identifier") or key not in KEYS:
             bad.append(key[:30])
         elif KEYS[key] != key:
@@ -57,8 +55,9 @@ def _first(node: Node) -> Node | None:
     return args.named_children[0] if args is not None and args.named_children else None
 
 
-def _removal(declarator: Node, source: bytes) -> Edit | None:
-    statement = declarator.parent
+def _removal(declarator: Node | None, source: bytes) -> Edit | None:
+    """Takes out the statement that declares only this name, unless it's exported."""
+    statement = declarator.parent if declarator is not None else None
     if statement is None or statement.named_child_count != 1:
         return None
     if statement.parent is not None and statement.parent.type == "export_statement":
@@ -78,23 +77,24 @@ def rewrite(root: Node, found: Imports, file: str, recipe: str) -> tuple[list[Ed
     uses = Counter(text(x) for x in descendants(root) if x.type == "identifier")
     edits: list[Edit] = []
     notes: list[Note] = []
+
+    def say(node: Node, message: str) -> None:
+        notes.append(Note(file, line(node), recipe, message))
+
     for node in (x for x in descendants(root) if _made_by(x, api)):
-        say = lambda message, at=node: notes.append(Note(file, line(at), recipe, message))  # noqa: E731
-        first = _first(node)
-        arg, removal = first, None
-        if first is not None and _made_by(first, config):
-            arg = _first(first)
-        elif first is not None and text(first) in declared and uses[text(first)] == 2:
-            removal = _removal(declared[text(first)], root.text or b"")
-            arg = _first(declared[text(first)].child_by_field_name("value"))
-        if first is not None and not _made_by(first, config) and removal is None:
-            say(n.UNSEEN_NOTE.format(arg=text(first)))
-            continue
-        options, bad = _options(arg)
+        arg, removal = _first(node), []
+        if arg is not None and not _made_by(arg, config):  # its Configuration, by name
+            name = text(arg)
+            made = _removal(declared.get(name), root.text or b"") if uses[name] == 2 else None
+            if made is None:
+                say(node, n.UNSEEN_NOTE.format(arg=name))
+                continue
+            arg, removal = declared[name].child_by_field_name("value"), [made]
+        options, bad = _options(_first(arg) if arg is not None else None)
         if bad:
-            say(n.OPTIONS_NOTE.format(keys=", ".join(bad)))
+            say(node, n.OPTIONS_NOTE.format(keys=", ".join(bad)))
             continue
-        edits += [replace(node, f"new {found.cls}({options})"), *([removal] if removal else [])]
+        edits += [replace(node, f"new {found.cls}({options})"), *removal]
         if not any(note.message == n.KEY_NOTE for note in notes):
-            say(n.KEY_NOTE)
+            say(node, n.KEY_NOTE)
     return edits, notes

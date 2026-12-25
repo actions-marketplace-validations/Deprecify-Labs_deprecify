@@ -28,8 +28,8 @@ jobs:
 
 
 def ref() -> str:
-    """The Action's release tag for this Deprecify, such as v1.0.0; main for a development build
-    (1.0.1.dev3) or one with no version at all (0.0.0)."""
+    """The Action's release tag for this Deprecify, such as v2.0.0; main for a development build
+    (2.0.1.dev3) or one with no version at all (0.0.0)."""
     installed = version("deprecify")
     released = re.fullmatch(r"\d+\.\d+\.\d+", installed) and installed != "0.0.0"
     return f"v{installed}" if released else "main"

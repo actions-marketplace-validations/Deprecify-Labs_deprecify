@@ -1,0 +1,28 @@
+# Packages that work without being imported or named: another package finds them, or they only
+# hold types, or they pin a version on purpose. Never reported as unused. `*` is any text.
+
+pypi = [
+  "types-*", "*-stubs", "stubs-*", "pytest*", "flake8*", "sphinx*", "mkdocs*", "setuptools*", "wheel", "pip",
+  "certifi", "ca-certificates", "tzdata", "cryptography", "greenlet", "colorama", "pywin32*", "pyreadline*",
+  # drivers and engines that a library picks up by itself
+  "psycopg*", "asyncpg", "aiosqlite", "aiomysql", "pymysql", "mysql*", "pyodbc", "cx-oracle", "oracledb",
+  "redis", "hiredis", "openpyxl", "xlrd", "xlsxwriter", "lxml", "html5lib", "pyarrow", "fastparquet",
+  "tabulate", "jinja2", "python-multipart", "email-validator", "itsdangerous", "httptools", "uvloop",
+  "watchfiles", "websockets", "h2", "brotli*", "orjson", "ujson", "aiofiles", "python-magic*", "chardet",
+  "hf-transfer", "hf-xet", "sentencepiece", "protobuf", "accelerate", "bitsandbytes", "safetensors", "einops",
+  "tiktoken", "timm", "optimum", "peft", "xformers", "flash-attn", "nvidia-*", "triton", "torchvision",
+  "torchaudio", "tokenizers", "ipykernel", "ipywidgets", "jupyter*", "nbformat", "nbconvert", "kaleido",
+  "imageio-ffmpeg", "pyav", "av", "soundfile", "pillow", "pydantic-settings", "typing-extensions",
+  "importlib-metadata", "pkgutil-resolve-name", "markupsafe", "opentelemetry-*", "azure-identity",
+  "unstructured*", "pdf2image", "docx2txt", "pypdf*", "markdown", "pygments", "gevent*", "eventlet",
+]
+npm = [
+  "@types/*", "typescript", "tslib", "react", "react-dom", "react-native*", "react-is", "*polyfill*",
+  "core-js*", "regenerator-runtime", "*eslint*", "*prettier*", "*babel*", "*plugin*", "*preset*",
+  "*loader*", "*-config", "*config-*", "*adapter*", "postcss*", "autoprefixer", "tailwindcss*",
+  "webpack*", "vite*", "rollup*", "esbuild*", "sass*", "node-sass", "less", "sharp", "encoding", "bufferutil",
+  "utf-8-validate", "pino-pretty", "fsevents", "dotenv*", "cross-env", "ts-node", "tsx", "nodemon", "pm2",
+  "graphql", "zod", "next", "expo*", "@expo/*", "electron*", "prisma", "@prisma/*", "pg", "pg-native", "mysql*",
+  "sqlite3", "better-sqlite3", "tedious", "reflect-metadata", "rxjs", "zone.js", "source-map-support",
+  "@fontsource*", "@capacitor/*", "@ionic/*", "@vercel/*", "@emotion/*", "@swc/*", "@opentelemetry/*",
+]

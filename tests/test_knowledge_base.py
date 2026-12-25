@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from deprecify.deprecations import check, load
+from deprecify.deprecations import KnowledgeBaseError, check, load
 from deprecify.deprecations.model import Deprecation
 from deprecify.known_apis import KNOWN_APIS, MAVEN, NPM, PYPI
 
@@ -82,3 +82,43 @@ def test_a_model_id_belongs_to_one_provider():
         for model in entry.models:
             owners.setdefault(model, set()).add(entry.provider)
     assert {m: p for m, p in owners.items() if len(p) > 1} == {}
+
+
+CHOICES = [(entry.id, old) for entry in KB.entries for old in entry.options]
+
+
+@pytest.mark.parametrize(("entry", "old"), CHOICES, ids=[old for _, old in CHOICES])
+def test_there_is_a_model_in_use_to_choose(entry, old):
+    """Every retired model with several named replacements leads to at least one that still runs."""
+    choices = KB.choices(old)
+    assert choices and not set(choices) & set(KB.models), choices
+    assert KB.final(old) is None  # one named replacement needs no choice
+
+
+ENTRY = """provider = "openai"
+
+[[deprecation]]
+id = "x-1"
+title = "old-a goes"
+kind = "shutdown"
+sunset = 2026-01-01
+replacement = "Use new-a or new-b."
+source = "https://example.com/x"
+models = ["old-a"]
+
+[deprecation.options]
+"{old}" = ["{new}"]
+"""
+
+
+@pytest.mark.parametrize(("old", "new", "wrong"), [
+    ("old-a", "new-a", ""), ("old-b", "new-a", "old-b"), ("old-a", "new-c", "isn't in replacement"),
+    ("old-a", "old-a", "isn't in replacement"),
+])  # fmt: skip
+def test_a_choice_must_be_named_by_the_provider(tmp_path, old, new, wrong):
+    (tmp_path / "x.toml").write_text(ENTRY.format(old=old, new=new), encoding="utf-8")
+    if not wrong:
+        assert load([tmp_path]).choices("old-a") == ["new-a"]
+        return
+    with pytest.raises(KnowledgeBaseError, match=wrong):
+        load([tmp_path])

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from deprecify.deprecations import Deprecation, Finding, when
 from deprecify.deprecations.deadlines import DAYS_30, DAYS_90, LATER, NO_DATE, OVERDUE
 from deprecify.deprecations.versions import status
@@ -17,6 +19,11 @@ KIND = {
 }
 ICON = {OVERDUE: "✖", DAYS_30: "▲", DAYS_90: "△", LATER: "○", NO_DATE: "·"}
 EMOJI = {OVERDUE: "🔴", DAYS_30: "🟠", DAYS_90: "🟡", LATER: "🔵", NO_DATE: "⚪"}
+
+
+def unmentioned(text: str) -> str:
+    """Markdown where "@azure/openai" is a package's name, not a message to somebody on GitHub."""
+    return re.sub(r"(?<![\w`/])@[\w.-]+(?:/[\w.-]+)?", r"<code>\g<0></code>", text)
 
 
 def plural(count: int, word: str) -> str:

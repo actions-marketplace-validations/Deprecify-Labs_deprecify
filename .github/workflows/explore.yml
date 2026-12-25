@@ -1,9 +1,10 @@
 name: Recheck the Explore page's projects
 
 # Every Monday, move each public repository on the website's Explore page (tools/explore.toml)
-# to its newest commit, check it with this version of Deprecify, and open or update one pull
-# request with the new results (website/public/explore). A person reviews the changes before
-# they go live; nothing is published until that pull request is merged. It never merges anything.
+# to its newest commit, audit it with this version of Deprecify, and make the website's example
+# again, so its dates and security problems are of this week. Then open or update one pull
+# request with the new reports. A person reviews the changes before they go live; nothing is
+# published until that pull request is merged. It never merges anything.
 #
 # Needs "Allow GitHub Actions to create and approve pull requests" (Settings, Actions, General).
 
@@ -35,16 +36,19 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run python tools/explore.py --latest
+      - run: uv run python tools/example/make.py # tests each fix in Docker
+      - run: uv run pytest -q tests/test_explore_tool.py tests/test_example.py # nothing private
       - name: Open or update the pull request for review
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- tools/explore.toml website/public/explore; then
+          git switch -c "$BRANCH"
+          git add -A -- tools/explore.toml website/src/content/explore.json \
+            website/public/explore website/public/example.json
+          if git diff --cached --quiet; then
             echo "Nothing changed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git switch -c "$BRANCH"
-          git add tools/explore.toml website/public/explore
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "Recheck the Explore page's projects"
@@ -52,10 +56,10 @@ jobs:
           {
             echo "The weekly recheck of the projects on the Explore page, at their newest commits."
             echo
-            echo "Before merging, review what changed in each report: are new findings real, and is"
+            echo "Before merging, review what changed in each report: are new problems real, and is"
             echo "anything marked as the project's own code really tests, examples or docs?"
             echo
-            git diff --stat HEAD~1 -- website/public/explore
+            git diff --stat HEAD~1
           } > "$RUNNER_TEMP/body.md"
           title="Recheck the Explore page's projects, $(date -u +'%d %b %Y')"
           open=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')

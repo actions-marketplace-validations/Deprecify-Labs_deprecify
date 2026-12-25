@@ -1,6 +1,7 @@
-# Only pyproject.toml, uv.lock, the licence files, README.md and src/ go into the image.
+# Only what the package is built from goes into the image.
 *
 !pyproject.toml
+!hatch_build.py
 !uv.lock
 !README.md
 !LICENSE

@@ -12,14 +12,8 @@ from tree_sitter import Node
 from deprecify.known_apis import KnownApi
 from deprecify.models import CallSite
 from deprecify.scanner.javascript.bindings import Binding, Scope
-from deprecify.scanner.javascript.constants import (
-    BUILTIN_MEMBERS,
-    TYPE_DECLARATIONS,
-    TYPE_ONLY,
-)
-from deprecify.scanner.javascript.syntax import (
-    named,
-)
+from deprecify.scanner.javascript.constants import BUILTIN_MEMBERS, TYPE_DECLARATIONS, TYPE_ONLY
+from deprecify.scanner.javascript.syntax import named
 
 
 class Base:

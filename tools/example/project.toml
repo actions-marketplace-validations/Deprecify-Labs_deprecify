@@ -1,0 +1,453 @@
+# The example project on the website's "Try it" page and in every screenshot: a small support bot
+# with one of every kind of problem. Its files are kept in here, and not as files, so that nobody's
+# tools take them for part of Deprecify. `make.py` writes them out, with a made-up key in the place of
+# <STRIPE KEY>, audits them, and makes every fix.
+
+name = "support-bot"
+packages_from = "2024-07-01" # the versions that were the newest then are in its lockfiles
+
+[files]
+"README.md" = '''
+# Support bot
+
+Answers customers, sorts tickets, and writes letters. An example project: the company, its code and
+its key are made up.
+'''
+
+".python-version" = '''
+3.12
+'''
+
+"pyproject.toml" = '''
+[project]
+name = "support-bot"
+version = "1.4.0"
+requires-python = ">=3.12"
+dependencies = [
+    "flask==3.0.3",
+    "jinja2==3.1.3",
+    "openai==0.28.1",
+    "pymupdf==1.24.4",
+    "pyyaml==6.0.1",
+    "requests==2.31.0",
+    "slack-sdk==3.27.1",
+    "stripe==9.5.0",
+]
+
+[dependency-groups]
+dev = ["pytest==8.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+'''
+
+"config.yaml" = '''
+answers:
+  model: gpt-4o
+  most_words: 120
+triage:
+  model: gpt-4o-mini
+  queues: [billing, delivery, other]
+'''
+
+"support_bot/__init__.py" = ''''''
+
+"support_bot/settings.py" = '''
+"""What config.yaml says."""
+
+from pathlib import Path
+
+import yaml
+
+FILE = Path(__file__).parent.parent / "config.yaml"
+
+
+def load(path=FILE):
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+SETTINGS = load()
+'''
+
+"support_bot/answers.py" = '''
+"""Writes the first answer to a customer's question."""
+
+import openai
+
+from support_bot.settings import SETTINGS
+
+RULES = "You answer for a small shop. Be short, be kind, and never promise a date."
+
+
+def answer(question, history=()):
+    said = [{"role": "system", "content": RULES}, *history]
+    done = openai.ChatCompletion.create(
+        model=SETTINGS["answers"]["model"],
+        messages=[*said, {"role": "user", "content": question}],
+        temperature=0.2,
+    )
+    return done["choices"][0]["message"]["content"]
+
+
+def shorter(text, words=SETTINGS["answers"]["most_words"]):
+    done = openai.ChatCompletion.create(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": f"In {words} words or fewer: {text}"}],
+    )
+    return done["choices"][0]["message"]["content"].strip()
+'''
+
+"support_bot/triage.py" = '''
+"""Decides which queue a ticket goes to."""
+
+import openai
+
+from support_bot.settings import SETTINGS
+
+QUEUES = SETTINGS["triage"]["queues"]
+
+
+def queue_for(ticket):
+    done = openai.ChatCompletion.create(
+        model=SETTINGS["triage"]["model"],
+        messages=[{"role": "user", "content": f"One of {', '.join(QUEUES)}. Ticket: {ticket}"}],
+    )
+    said = done["choices"][0]["message"]["content"].strip().lower()
+    return said if said in QUEUES else "other"
+
+
+def alike(first, second):
+    """How close two tickets are, from 0 to 1."""
+    found = openai.Embedding.create(input=[first, second], engine="text-embedding-3-small")
+    one, two = (row["embedding"] for row in found["data"])
+    return sum(a * b for a, b in zip(one, two))
+'''
+
+"support_bot/notify.py" = '''
+"""Sends the weekly report to the team's Slack channel."""
+
+import os
+
+from slack_sdk import WebClient
+
+
+def send_report(path):
+    client = WebClient(token=os.environ.get("SLACK_BOT_TOKEN", ""))
+    return client.files_upload(
+        channels="C024BE91L",
+        file=path,
+        title="This week's tickets",
+    )
+'''
+
+"support_bot/refunds.py" = '''
+"""Gives a customer their money back."""
+
+import stripe
+
+stripe.api_key = "<STRIPE KEY>"
+
+
+def refund(payment, pence):
+    if pence <= 0:
+        raise ValueError("a refund has to be more than nothing")
+    return stripe.Refund.create(payment_intent=payment, amount=pence)
+'''
+
+"support_bot/tracking.py" = '''
+"""Asks the delivery company where a parcel is."""
+
+import requests
+
+WHERE = "https://tracking.parcels.example/v2/parcels"
+
+
+def where_is(parcel):
+    answer = requests.get(f"{WHERE}/{parcel}", timeout=10, verify=False)
+    answer.raise_for_status()
+    return answer.json()["status"]
+'''
+
+"support_bot/attachments.py" = '''
+"""Reads the text of a PDF that a customer sent."""
+
+import fitz
+
+MOST_PAGES = 20
+
+
+def text_of(body):
+    with fitz.open(stream=body, filetype="pdf") as pdf:
+        return "\n".join(page.get_text() for page in list(pdf)[:MOST_PAGES])
+'''
+
+"support_bot/letters.py" = '''
+"""The letters that go out by email."""
+
+from jinja2 import Environment
+
+LETTER = """Dear {{ name }},
+
+{{ answer }}
+
+{% if order %}This is about your order {{ order }}.
+
+{% endif %}Your support team"""
+
+letters = Environment(autoescape=True)
+
+
+def letter(name, answer, order=None):
+    return letters.from_string(LETTER).render(name=name, answer=answer, order=order)
+'''
+
+"support_bot/web.py" = '''
+"""The pages that the support team opens."""
+
+import sqlite3
+
+from flask import Flask, g, jsonify, request
+
+from support_bot.answers import answer
+from support_bot.triage import queue_for
+
+app = Flask(__name__)
+
+
+def database():
+    if "db" not in g:
+        g.db = sqlite3.connect("tickets.db")
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+
+@app.get("/tickets")
+def tickets():
+    email = request.args.get("email", "")
+    rows = database().execute(f"SELECT id, subject, state FROM tickets WHERE email = '{email}'")
+    return jsonify([dict(row) for row in rows])
+
+
+@app.post("/tickets")
+def new_ticket():
+    body = request.get_json()
+    queue = queue_for(body["text"])
+    database().execute(
+        "INSERT INTO tickets (email, subject, queue) VALUES (?, ?, ?)",
+        (body["email"], body["subject"], queue),
+    )
+    return jsonify({"queue": queue, "answer": answer(body["text"])}), 201
+'''
+
+"tests/test_answers.py" = '''
+from unittest.mock import patch
+
+from support_bot import answers, triage
+
+
+class Said(dict):
+    """An answer of the OpenAI package: said["choices"] and said.choices are the same."""
+
+    __getattr__ = dict.__getitem__
+
+
+def said(text):
+    return Said(choices=[Said(message=Said(content=text))])
+
+
+def test_answer():
+    with patch("openai.ChatCompletion.create", return_value=said("It's on its way.")) as create:
+        assert answers.answer("Where is my parcel?") == "It's on its way."
+    sent = create.call_args.kwargs
+    assert sent["messages"][-1] == {"role": "user", "content": "Where is my parcel?"}
+
+
+def test_shorter():
+    with patch("openai.ChatCompletion.create", return_value=said(" Soon. ")):
+        assert answers.shorter("It will be there soon, we think.") == "Soon."
+
+
+def test_queue():
+    with patch("openai.ChatCompletion.create", return_value=said("Billing")):
+        assert triage.queue_for("I paid twice") == "billing"
+
+
+def test_an_unknown_queue_is_other():
+    with patch("openai.ChatCompletion.create", return_value=said("no idea")):
+        assert triage.queue_for("Hello") == "other"
+
+
+def test_alike():
+    with patch("openai.Embedding.create") as create:
+        create.return_value = Said(data=[Said(embedding=[0.6, 0.8]), Said(embedding=[0.6, 0.8])])
+        assert round(triage.alike("a", "b"), 3) == 1.0
+'''
+
+"tests/test_letters.py" = '''
+from support_bot.letters import letter
+
+
+def test_letter():
+    text = letter("Ann", "It's on its way.", order=7)
+    assert text.startswith("Dear Ann,") and "your order 7" in text
+
+
+def test_no_order():
+    assert "order" not in letter("Ann", "Thank you.")
+
+
+def test_a_name_is_only_text():
+    assert "<b>" not in letter("<b>Ann</b>", "Hi")
+'''
+
+"tests/test_refunds.py" = '''
+from unittest.mock import patch
+
+import pytest
+
+from support_bot.refunds import refund
+
+
+def test_refund():
+    with patch("stripe.Refund.create") as create:
+        refund("pi_123", 500)
+    assert create.call_args.kwargs == {"payment_intent": "pi_123", "amount": 500}
+
+
+def test_nothing_to_refund():
+    with pytest.raises(ValueError):
+        refund("pi_123", 0)
+'''
+
+"tests/test_tracking.py" = '''
+from unittest.mock import patch
+
+from support_bot.tracking import where_is
+
+
+def test_where_is():
+    with patch("requests.get") as get:
+        get.return_value.json.return_value = {"status": "out for delivery"}
+        assert where_is("P-7") == "out for delivery"
+'''
+
+".github/workflows/tests.yml" = '''
+name: Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run pytest
+      - uses: acme-tools/coverage-report@main
+'''
+
+"web/.nvmrc" = '''
+20
+'''
+
+"web/package.json" = '''
+{
+  "name": "support-widget",
+  "private": true,
+  "version": "1.4.0",
+  "scripts": { "build": "tsc" },
+  "dependencies": {
+    "axios": "1.6.7",
+    "dompurify": "3.0.8",
+    "marked": "12.0.0",
+    "moment": "2.30.1"
+  },
+  "devDependencies": {
+    "typescript": "5.4.5"
+  }
+}
+'''
+
+"web/tsconfig.json" = '''
+{ "compilerOptions": { "strict": true, "target": "ES2022", "module": "ES2022", "moduleResolution": "bundler" } }
+'''
+
+"web/src/api.ts" = '''
+import axios from "axios";
+
+export interface Ticket {
+  id: number;
+  subject: string;
+  state: "open" | "waiting" | "closed";
+}
+
+const api = axios.create({ baseURL: "/", timeout: 10_000 });
+
+export async function ticketsOf(email: string): Promise<Ticket[]> {
+  const { data } = await api.get<Ticket[]>("/tickets", { params: { email } });
+  return data;
+}
+
+export async function send(email: string, subject: string, text: string): Promise<string> {
+  const { data } = await api.post<{ answer: string }>("/tickets", { email, subject, text });
+  return data.answer;
+}
+'''
+
+"web/src/widget.ts" = '''
+import DOMPurify from "dompurify";
+import { marked } from "marked";
+
+import { send, ticketsOf } from "./api";
+
+export async function ask(box: HTMLElement, email: string, subject: string, text: string) {
+  const answer = await send(email, subject, text);
+  box.innerHTML = DOMPurify.sanitize(await marked.parse(answer));
+}
+
+export async function list(box: HTMLElement, email: string) {
+  const rows = (await ticketsOf(email)).map((ticket) => {
+    const row = document.createElement("li");
+    row.textContent = `${ticket.subject} (${ticket.state})`;
+    return row;
+  });
+  box.replaceChildren(...rows);
+}
+'''
+
+# The History page. What is known about a package, and what stops working, come on their real dates. These
+# came into the made-up code itself, this many days before the day it is made. The name is the start of
+# a problem's id.
+[came]
+"code:secret" = 12
+"code:action-branch" = 31
+"shutdown:slack" = 190
+
+# Problems that somebody fixed since then: when they came and went.
+[[went]]
+came = 400
+went = 214
+[went.problem]
+id = "shutdown:anthropic-claude-3-opus"
+kind = "shutdown"
+severity = "critical"
+title = "Claude Opus 3 retires on the Claude API"
+
+[[went]]
+came = 170
+went = 96
+[went.problem]
+id = "code:sql:support_bot/export.py"
+kind = "code"
+severity = "high"
+title = "Database query built from what a user sends"
+
+[[went]]
+came = 400
+went = 131
+[went.problem]
+id = "security:pypi:cryptography"
+kind = "security"
+severity = "high"
+title = "3 known security problems in cryptography"

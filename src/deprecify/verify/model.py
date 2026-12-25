@@ -62,7 +62,10 @@ def label(change: FileChange, run: Run, files: tuple[str, ...] = (".py",)) -> La
 
 def _by_lines(change: FileChange, run: Run) -> Label:
     """JavaScript and Java: changed lines that are code must have been run by the tests."""
-    say = lambda kind, why: Label(change.file, change.recipes, kind, why)  # noqa: E731
+
+    def say(kind: str, why: str) -> Label:
+        return Label(change.file, change.recipes, kind, why)
+
     if not run.measured:
         return say(
             REVIEW, "nothing newly fails, but this test runner's line coverage wasn't measured"

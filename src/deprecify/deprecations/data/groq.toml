@@ -39,6 +39,9 @@ models = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"]
 [deprecation.replacements]
 "llama-3.1-8b-instant" = "openai/gpt-oss-20b"
 
+[deprecation.options]
+"llama-3.3-70b-versatile" = ["openai/gpt-oss-120b", "qwen/qwen3.6-27b"]
+
 [[deprecation]]
 id = "groq-2026-07-17-qwen-qwen3-32b"
 title = "qwen/qwen3-32b, meta-llama/llama-4-scout-17b-16e-instruct shut down on the Groq API"
@@ -117,6 +120,9 @@ source = "https://console.groq.com/docs/deprecations"
 shared_ids = true
 models = ["moonshotai/kimi-k2-instruct"]
 
+[deprecation.options]
+"moonshotai/kimi-k2-instruct" = ["moonshotai/kimi-k2-instruct-0905", "openai/gpt-oss-120b"]
+
 [[deprecation]]
 id = "groq-2025-10-08-gemma2-9b-it"
 title = "gemma2-9b-it shuts down on the Groq API"
@@ -140,6 +146,9 @@ replacement = "llama-3.3-70b-versatile or openai/gpt-oss-120b."
 source = "https://console.groq.com/docs/deprecations"
 models = ["deepseek-r1-distill-llama-70b"]
 
+[deprecation.options]
+"deepseek-r1-distill-llama-70b" = ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]
+
 [[deprecation]]
 id = "groq-2025-08-30-llama3-70b-8192"
 title = "llama3-70b-8192, llama3-8b-8192 shut down on the Groq API"
@@ -149,6 +158,10 @@ sunset = 2025-08-30
 replacement = "llama-3.3-70b-versatile and llama-3.1-8b-instant."
 source = "https://console.groq.com/docs/deprecations"
 models = ["llama3-70b-8192", "llama3-8b-8192"]
+
+[deprecation.options]
+"llama3-70b-8192" = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+"llama3-8b-8192" = ["llama-3.1-8b-instant", "llama-3.3-70b-versatile"]
 
 [[deprecation]]
 id = "groq-2025-08-23-distil-whisper-large-v3-en"
@@ -228,6 +241,9 @@ replacement = "deepseek-r1-distill-llama-70b or deepseek-r1-distill-qwen-32b."
 source = "https://console.groq.com/docs/deprecations"
 models = ["deepseek-r1-distill-llama-70b-specdec"]
 
+[deprecation.options]
+"deepseek-r1-distill-llama-70b-specdec" = ["deepseek-r1-distill-llama-70b", "deepseek-r1-distill-qwen-32b"]
+
 [[deprecation]]
 id = "groq-2025-03-20-mixtral-8x7b-32768"
 title = "mixtral-8x7b-32768 shuts down on the Groq API"
@@ -237,6 +253,9 @@ sunset = 2025-03-20
 replacement = "mistral-saba-24b or llama-3.3-70b-versatile."
 source = "https://console.groq.com/docs/deprecations"
 models = ["mixtral-8x7b-32768"]
+
+[deprecation.options]
+"mixtral-8x7b-32768" = ["mistral-saba-24b", "llama-3.3-70b-versatile"]
 
 [[deprecation]]
 id = "groq-2025-01-24-llama-3-1-70b-versatile"
@@ -248,6 +267,10 @@ replacement = "llama-3.3-70b-versatile and llama-3.3-70b-specdec."
 source = "https://console.groq.com/docs/deprecations"
 models = ["llama-3.1-70b-versatile", "llama-3.1-70b-specdec"]
 
+[deprecation.options]
+"llama-3.1-70b-versatile" = ["llama-3.3-70b-versatile", "llama-3.3-70b-specdec"]
+"llama-3.1-70b-specdec" = ["llama-3.3-70b-specdec", "llama-3.3-70b-versatile"]
+
 [[deprecation]]
 id = "groq-2025-01-06-llama3-groq-8b-8192-tool-use-preview"
 title = "llama3-groq-8b-8192-tool-use-preview, llama3-groq-70b-8192-tool-use-preview shut down on the Groq API"
@@ -256,6 +279,10 @@ sunset = 2025-01-06
 replacement = "llama-3.3-70b-versatile."
 source = "https://console.groq.com/docs/deprecations"
 models = ["llama3-groq-8b-8192-tool-use-preview", "llama3-groq-70b-8192-tool-use-preview"]
+
+[deprecation.options]
+"llama3-groq-8b-8192-tool-use-preview" = ["llama-3.3-70b-versatile"]
+"llama3-groq-70b-8192-tool-use-preview" = ["llama-3.3-70b-versatile"]
 
 [[deprecation]]
 id = "groq-2024-12-18-gemma-7b-it"

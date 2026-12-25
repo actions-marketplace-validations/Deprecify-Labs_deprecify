@@ -8,7 +8,6 @@ PYPI = "pypi"
 NPM = "npm"
 MAVEN = "maven"
 ECOSYSTEMS = (PYPI, NPM, MAVEN)
-LANGUAGES = {PYPI: "Python", NPM: "JavaScript/TypeScript", MAVEN: "Java"}
 
 # Categories, in the order the README and `deprecify apis` list them.
 AI_MODELS = "AI models"

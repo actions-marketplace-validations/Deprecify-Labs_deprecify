@@ -43,7 +43,7 @@ def to_dict(report: CheckReport) -> dict:
                 "sites": [asdict(site) for site in finding.sites],
             }
         )
-    counts = {name: 0 for name in BUCKETS}
+    counts = dict.fromkeys(BUCKETS, 0)
     for item in findings:
         counts[item["bucket"]] += 1
     return {

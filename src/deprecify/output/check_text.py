@@ -8,7 +8,7 @@ from deprecify.output.labels import ICON, deadline, files_line, pinned_lines, pl
 
 
 def summary(report: CheckReport) -> str:
-    counts = {name: 0 for name in BUCKETS}
+    counts = dict.fromkeys(BUCKETS, 0)
     for finding in report.findings:
         counts[bucket(finding.deprecation, report.as_of)] += 1
     parts = [f"{count} {name}" for name, count in counts.items() if count]

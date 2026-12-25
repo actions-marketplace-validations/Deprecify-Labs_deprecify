@@ -16,10 +16,12 @@ FOOTER = ("Opened by [Deprecify](https://github.com/Deprecify-Labs/deprecify). I
           "merges anything: review the diff and run your checks before merging.")  # fmt: skip
 
 
-def _why(used: list[str], root: str) -> list[str]:
-    """The deprecations behind the change: what the recipes fix that this code uses."""
-    ids = {entry for r in RECIPES if r.id in used for entry in r.entries}
-    rows = [f.deprecation for f in check(root).findings if f.deprecation.id in ids]
+def _why(used: list[str], root: str, changed: set[str]) -> list[str]:
+    """The deprecations behind the change: what the recipes used fix, in the files changed.
+    Asked of each recipe, because model-ids fixes any retired model, not a fixed list."""
+    recipes = [r for r in RECIPES if r.id in used]
+    fixed = [f for f in check(root).findings if any(r.matches(f.deprecation) for r in recipes)]
+    rows = [f.deprecation for f in fixed if any(s.file in changed for s in f.sites)]
     if not rows:
         return []
     lines = ["| Deprecated | When | Provider's notice |", "|---|---|---|"]
@@ -33,7 +35,7 @@ def render_pr(report: MigrationReport, checked=None) -> str:
     lines = [f"## {'; '.join(titles) or 'Deprecify migration'}", "",
              "This pull request moves code off APIs and models their providers have deprecated "
              "or retired, using Deprecify's tested recipes.", ""]  # fmt: skip
-    lines += _why(used, report.root)
+    lines += _why(used, report.root, {c.file for c in report.changes})
     lines += ["### Changes", ""]
     lines += [f"- `{c.file}` ({', '.join(c.recipes)})" for c in report.changes] or ["- None"]
     lines += ["", "### Verification", ""]

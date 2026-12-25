@@ -23,7 +23,7 @@ pre-commit install
 `pre-commit install` sets up two hooks:
 
 - **On commit:** whitespace and line-ending fixes; YAML, TOML and JSON checks; merge-conflict markers, large files and private keys; `uv.lock` in sync with `pyproject.toml`; Ruff lint and format; spelling (codespell); secret scanning (gitleaks).
-- **On push:** the test suite, which takes about a second.
+- **On push:** the test suite, which takes about a minute.
 
 To run every hook on every file: `pre-commit run --all-files`. CI runs exactly that on every pull request, plus `pre-commit run gitleaks-history --hook-stage manual --all-files`, which scans the whole git history for secrets (the commit hook only sees what you're committing).
 
@@ -66,7 +66,8 @@ shows a full entry. The rules:
   both through the real scanner.
 - Model IDs that other hosts also serve (`qwen/...`, `meta-llama/...`) need
   `shared_ids = true`, so they only count in files that use the provider.
-
+- When a retired model has one named replacement, add it under `[deprecation.replacements]`. When the
+  provider names several for the same use, list them under `[deprecation.options]`, best match first.
 - When a provider says which SDK release removed something, add
   `removed_in.pypi = "1.0.0"` (or `.npm`, `.maven`): findings then tell users with a
   lockfile whether their code fails now or when they upgrade. `versions.pypi =
@@ -79,6 +80,32 @@ Then update the website's timeline and numbers, which a test keeps equal to the 
 
 ```bash
 uv run python tools/website_data.py    # and the counts in website/src/config.ts
+```
+
+## Add or correct a check
+
+| What it finds | Where it is |
+|---|---|
+| Kinds of secret key | `src/deprecify/yourcode/keys.toml`: how a key of that kind looks, and the page that says how to change it |
+| Queries, certificates, workflows | `src/deprecify/yourcode/`, one module for each language, and the words in `rules.toml` |
+| What a licence allows and asks | `src/deprecify/licences/` |
+| Old versions of Python, Node.js and Java | `src/deprecify/runtimes/`, from each project's own schedule |
+| Groups in the package chart | `src/deprecify/packages/groups.toml` |
+
+A check ships only when at least 95 of 100 of its answers on public code are right, read by hand. Add
+the wrong ones as tests. When it can't be sure, it says nothing, or *unknown*.
+
+**A wrong answer** is as useful as code: use the form *A wrong or missing result*.
+
+## The dashboard and the website
+
+Both use one theme, `src/deprecify/theme/theme.css`. The dashboard has no build step: change a file in
+`src/deprecify/ui/static/`, start `deprecify ui` again, and look. The website is in
+[`website/`](website/README.md). When the dashboard looks different, take its pictures again:
+
+```bash
+uv run tools/dashboard_images.py             # every screenshot, in website/public/shots/
+uv run python tools/brand_images.py          # the README's top picture and diagram, and the share picture
 ```
 
 ### Reviewing a changelog-watch pull request
@@ -101,10 +128,10 @@ pass it with `deprecify check --kb my-deprecations.toml`.
 
 ## Code layout
 
-Each Python module in `src/` stays at or under **100 lines**, and a test
-enforces this. When a module grows past that, split it by responsibility. The
-language scanners show the pattern: one visitor class built in layers, one per
-file, where each layer only calls the layers below it.
+Each Python module in `src/` stays at or under **100 lines**, which a test checks, and no function has more
+than 10 branches, which Ruff checks. When a module grows past that, split it by what it does. The language
+scanners show the pattern: one visitor class built in layers, one per file, where each layer only calls the
+layers below it.
 
 ## Before opening a pull request
 
@@ -122,12 +149,13 @@ Every merge to `main` that changes the package is released to PyPI on its own
 (`.github/workflows/release.yml`). Nobody edits a version number:
 
 - The version comes from git tags. The workflow takes the newest `vX.Y.Z` tag and raises the
-  patch number (0.9.1 → 0.9.2), tests and builds that version, publishes it to PyPI, then
+  patch number (2.0.0 → 2.0.1), tests and builds that version, publishes it to PyPI, then
   creates the tag and a GitHub Release listing the merged pull requests.
-- Put `[minor]` or `[major]` in the pull request's title for a bigger step (0.9.2 → 0.10.0, or
-  → 1.0.0), or `[skip release]` for none. Merges that change only the website, docs or
-  benchmarks are not released: what counts as the package is `SHIPPED` in `tools/release.py`.
+- Put `[minor]` or `[major]` in the pull request's title for a bigger step (2.0.1 → 2.1.0, or
+  → 3.0.0), or `[skip release]` for none. The merged commit's message counts too. Merges that
+  change only the website, docs or benchmarks are not released: what counts as the package is
+  `SHIPPED` in `tools/release.py`.
 - To release by hand, use **Actions → Release → Run workflow** and choose the step.
 - The website deploys from `main` through Cloudflare Pages, separately.
 
-Between releases, a local build reports a development version such as `0.9.2.dev3`.
+Between releases, a local build reports a development version such as `2.0.1.dev3`.

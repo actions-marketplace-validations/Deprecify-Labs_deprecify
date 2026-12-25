@@ -26,7 +26,7 @@ RECIPES: tuple[Recipe, ...] = (
 
 
 def recipe(name: str, extra=()) -> Recipe:
-    for item in (*RECIPES, *extra):
+    for item in (*extra, *RECIPES):  # one that was passed in goes before the built-in one
         if item.id == name:
             return item
     raise ValueError(

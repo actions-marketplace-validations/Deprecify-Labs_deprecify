@@ -1,55 +1,47 @@
-# Deprecify website (`deprecify.pages.dev`)
+# The website: deprecify.pages.dev
 
-Marketing and documentation website for [Deprecify](https://github.com/Deprecify-Labs/deprecify), kept in this repository under `website/`. It is built with Vite, React 19, TypeScript, Tailwind CSS v4, React Router, and Motion.
-
-No backend, no cookies, no analytics, no third-party requests, and self-hosted fonts (`@fontsource-variable/inter` and `@fontsource-variable/jetbrains-mono`).
-
-## Run and check locally
+Plain pages, made from React when the site is built: `npm run build` writes one HTML file for each
+address, so every page can be read without JavaScript. No cookies, no tracking, and nothing is
+loaded from another site.
 
 ```bash
 npm ci
-npm test
-npm run lint
-npm run build
-npm run dev
+npm run dev      # http://127.0.0.1:3000
+npm test         # dates, sorting, the guide and its pictures
+npm run lint     # types
+npm run build    # writes dist/, and fails on a link that leads nowhere
 ```
 
-Run these commands from `website/`. The development server is bound to `127.0.0.1:3000`.
+You need Node.js 22. Run the commands in `website/`.
 
-## Building for production
+## Where things are
 
-```bash
-npm ci
-npm run build
-```
+| Place | What it is |
+|---|---|
+| `src/pages.ts` | Every page, with its title and description |
+| `src/pages/`, `src/parts/` | The pages, and the pieces they share |
+| `src/logic.ts` | Days left, what stops next, and how Explore filters and sorts. Tested in `logic.test.ts` |
+| `src/config.ts` | Addresses and numbers. `tests/test_website_data.py` checks each number against the code |
+| `src/site.css` | The look. Colours and fonts are the dashboard's: `src/deprecify/theme/theme.css` |
+| `scripts/plugins.ts` | Reads `docs/GUIDE.md` and its pictures for the guide page, and copies the dashboard to `/dashboard` |
+| `scripts/pages.mjs` | Writes the pages and `sitemap.xml`, and checks the links |
+| `public/_headers` | The security rules that Cloudflare Pages sends: only this site's own files may load |
 
-This runs TypeScript project references (`tsc -b`) and builds the static bundle with Vite into `dist/`. Cloudflare Pages uses the root `index.html` as the single-page app fallback; do not add a top-level `404.html`. Static files from `public/` (`favicon.svg`, `robots.txt`, and `sitemap.xml`) are copied into `dist/` automatically.
+## What is made by a tool
 
-To preview the production build locally:
+| File | Made by | When |
+|---|---|---|
+| `src/content/deadlines.json` | `uv run python tools/website_data.py` | A shutdown is added or changed |
+| `public/explore/`, `src/content/explore.json` | `uv run python tools/explore.py --latest` | Every Monday, in a pull request |
+| `public/example.json` | `uv run python tools/example/make.py` (needs Docker) | Every Monday, in the same pull request |
+| `public/shots/` | `uv run tools/dashboard_images.py` (needs Google Chrome) | The dashboard looks different. The README and the guide show these pictures too |
+| `public/og.jpg` | `uv run python tools/brand_images.py` (needs Google Chrome) | The look changes |
 
-```bash
-npm run preview
-```
+The dashboard on `/try` and `/explore/…` is the real one from `src/deprecify/ui/static`, on a saved
+report. A report on somebody's project never has secret keys, weaknesses in its own code, or a
+verdict on its licences: `tests/test_explore_tool.py` checks the files that are here.
 
-## Deploying to Cloudflare Pages
+## Putting it online
 
-The site is deployed through Cloudflare Pages Git integration from the `docs/readme-status` branch. Build settings: repository root `website`, build command `npm run build`, output directory `dist`, Node.js 22. Production URL: `https://deprecify.pages.dev`. A custom domain can be connected from the Pages project settings after its DNS is configured.
-
-## Updating site configuration (`src/config.ts`)
-
-All changeable URLs, commands, and figures live in `src/config.ts`:
-
-- **`INSTALL_COMMAND`** and **`INSTALL_EXTRAS_COMMAND`**: the PyPI install (`pipx install deprecify`), used by every install block across the site.
-- **`STATS`**: Every quantitative figure shown across the site (`providers`, `deprecations`, `kbProviders`, `retiredModels`, `recipes`, `languages`, `precision`, `benchmarkRepos`, `tests`) is read from `STATS`. Update the numbers there and rebuild to keep every page consistent.
-
-## The look
-
-White, with the colours of a sunset: the day an API stops working. Coral is past its sunset,
-amber is close, blue is Deprecify's work, green is proved by tests. The tokens are at the top of
-`src/styles/index.css`. There is no dark theme.
-
-- **The 3D tower** is `src/three/tower.ts` (three.js, loaded after the page), with its calls and
-  dates in `src/three/blocks.ts`. `public/tower.webp` stands in for it without WebGL.
-- **The home page's sections** are in `src/sections/`.
-- **The timeline** reads `src/content/deadlines.json`, written by `tools/website_data.py`.
-- **Motion** follows the visitor's reduced-motion setting.
+Cloudflare Pages builds it from `main`: folder `website`, command `npm run build`, output `dist`,
+Node.js 22. Pull requests get a preview.

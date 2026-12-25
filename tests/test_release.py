@@ -1,16 +1,14 @@
 """The release workflow's version rule (tools/release.py)."""
 
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from tools import release
+
 ROOT = Path(__file__).parent.parent
-spec = importlib.util.spec_from_file_location("release", ROOT / "tools" / "release.py")
-release = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(release)
 
 
 @pytest.mark.parametrize(
@@ -20,7 +18,7 @@ spec.loader.exec_module(release)
         ("Add a recipe [minor] (#13)", ["src/deprecify/migrate/x.py"], "0.10.0"),
         ("Deprecify 1.0 [MAJOR] (#14)", ["pyproject.toml"], "1.0.0"),
         ("Typo [skip release] (#15)", ["src/deprecify/cli/x.py"], None),
-        ("Redesign the website (#16)", ["website/src/App.tsx", "ROADMAP.md"], None),
+        ("Redesign the website (#16)", ["website/src/App.tsx", "CONTRIBUTING.md"], None),
         ("Update the README (#17)", ["README.md"], "0.9.1"),  # it is the PyPI page
         ("Fix the Action (#18)", ["action/migrate.sh"], "0.9.1"),
         ("Bump test tools (#19)", ["uv.lock"], None),

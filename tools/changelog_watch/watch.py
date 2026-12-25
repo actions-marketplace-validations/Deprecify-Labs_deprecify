@@ -33,7 +33,7 @@ def fetch(url: str) -> str:
     for wait in (*WAITS, None):
         try:
             request = urllib.request.Request(url, headers={"User-Agent": AGENT})
-            with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            with urllib.request.urlopen(request, timeout=30) as response:
                 charset = response.headers.get_content_charset() or "utf-8"
                 return response.read().decode(charset, errors="replace")
         except urllib.error.HTTPError as exc:

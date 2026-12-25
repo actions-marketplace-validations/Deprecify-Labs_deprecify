@@ -1,0 +1,55 @@
+/* Deprecify's one theme: a sunset, because "sunset" is what people call the day an API stops.
+
+   The dashboard, the HTML reports and the website all read this file, so they can't drift
+   apart (tests/test_theme.py). Light comes first. data-theme="dark" is night, navy and not
+   black; data-theme="auto" follows the computer. Each colour is light-dark(day, night). */
+
+@font-face {
+  font-family: "Funnel Display"; font-weight: 300 800; font-display: swap;
+  src: url("fonts/funnel-display.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Funnel Sans"; font-weight: 300 800; font-display: swap;
+  src: url("fonts/funnel-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-weight: 100 800; font-display: swap;
+  src: url("fonts/jetbrains-mono.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+
+  --menu: light-dark(#0b1233, #080d28);
+  --page: light-dark(#f4f7fd, #0b1233);
+  --card: light-dark(#ffffff, #131c49);
+  --soft: light-dark(#e9eeff, #1e2a63);
+  --line: light-dark(#dfe5f3, #2c3975);
+  --ink: light-dark(#101a3a, #f1f4ff);
+  --muted: light-dark(#53607f, #b0bbe4);
+
+  --brand: light-dark(#2b59ff, #8fabff); /* links, lines and charts that only count things */
+  --button: light-dark(#2b59ff, #3a66ff);
+
+  /* How serious something is. Red always means "look here". Each has its own shape too, for
+     people who see these colours alike. */
+  --critical: light-dark(#d42a35, #ff7f7c);
+  --high: light-dark(#df6710, #ffa35c);
+  --medium: light-dark(#b38700, #f0cb5a);
+  --low: light-dark(#7884aa, #93a0cf);
+  --ok: light-dark(#0a7a55, #54d3a0);
+
+  --shade: light-dark(#0b123380, #050920b3);
+  --lift: 0 10px 28px -18px light-dark(#101a3a59, transparent);
+
+  /* The sun over the horizon: the first screen of the website, and the health score. */
+  --sky: linear-gradient(#0b1233, #1c3a9c 52%, #6d90ea 80%, #ffc99b);
+  --sun: linear-gradient(#ffe9ae, #ffb765 45%, #ff7a4f);
+  --glow: 0 0 44px 8px #ffb76540;
+
+  --display: "Funnel Display", system-ui, sans-serif;
+  --text: "Funnel Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="auto"] { color-scheme: light dark; }

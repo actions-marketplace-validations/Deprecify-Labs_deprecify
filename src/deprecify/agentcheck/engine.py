@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from deprecify.agentcheck import run, score
+from deprecify.agentcheck.agents import Agent
 from deprecify.agentcheck.docs import Docs
 from deprecify.agentcheck.model import Report
 from deprecify.agentcheck.tasks import METHODS, Suite
@@ -25,7 +26,7 @@ def agent_check(
     document: dict,
     suite: Suite,
     docs: Docs,
-    agent,
+    agent: Agent,
     sandbox,
     *,
     attempts: int = 3,

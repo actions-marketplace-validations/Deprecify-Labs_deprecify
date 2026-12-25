@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import ast
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from deprecify import textfile
@@ -21,7 +23,14 @@ from deprecify.cli import app
 ROOT = Path(__file__).parent.parent
 TEXT_CALLS = {"read_text", "write_text", "open"}
 COMMANDS = {"run", "check_output", "Popen"}
-NOT_FILES = {"webbrowser", "tarfile", "zipfile", "opener"}  # their open() isn't a file
+NOT_FILES = {
+    "webbrowser",
+    "tarfile",
+    "zipfile",
+    "archive",
+    "opener",
+    "Image",
+}  # their open() isn't a file
 
 
 def _no_encoding(call: ast.Call) -> bool:
@@ -41,6 +50,22 @@ def _no_encoding(call: ast.Call) -> bool:
         modes += [k.value for k in call.keywords if k.arg == "mode"]
         return not any("b" in str(getattr(m, "value", "")) for m in modes)
     return True
+
+
+def test_git_ignores_none_of_our_files() -> None:
+    """.gitignore came from a template, and one of its names can be a folder of ours: `parts/`
+    kept two files of the website out of a commit, so it only built where they were written."""
+    if shutil.which("git") is None or not (ROOT / ".git").exists():
+        pytest.skip("not a Git checkout")
+    ours = ["action", "benchmarks", "docs", "src", "tests", "tools", "watch",
+            "website/public", "website/scripts", "website/src"]  # fmt: skip
+    said = subprocess.run(
+        ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", *ours],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )  # fmt: skip
+    made = ("__pycache__/", ".DS_Store", "data/RELEASED")  # by Python, macOS and a release
+    lost = [file for file in said.stdout.splitlines() if not any(name in file for name in made)]
+    assert not lost, f"Git ignores these, so nobody else gets them: {lost}"
 
 
 def test_every_text_file_and_command_output_names_its_encoding() -> None:
@@ -103,10 +128,10 @@ def test_fixing_windows_files_adds_no_unix_line_endings(tmp_path: Path) -> None:
 
 
 def test_the_local_sandbox_explains_a_missing_sh(tmp_path: Path, monkeypatch) -> None:
-    from deprecify.verify import sandbox
+    from deprecify.verify import local
 
     monkeypatch.setenv("PATH", str(tmp_path))  # nothing to run here, sh included
-    done = sandbox.Local(tmp_path / "cache").run(
+    done = local.Local(tmp_path / "cache").run(
         tmp_path, "true", network=False, timeout=30, image=""
     )
     assert done.code == 127 and "WSL" in done.output

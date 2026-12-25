@@ -6,9 +6,7 @@ from tree_sitter import Node
 
 from deprecify.known_apis import MAVEN, api_for, match_url
 from deprecify.scanner.java.constants import URL_METHODS, URL_TYPES
-from deprecify.scanner.java.containers import (
-    JDK_VALUE_METHODS,
-)
+from deprecify.scanner.java.containers import JDK_VALUE_METHODS
 from deprecify.scanner.java.jdk import JDK_METHODS
 from deprecify.scanner.java.own import own_return
 from deprecify.scanner.java.statements import Statements

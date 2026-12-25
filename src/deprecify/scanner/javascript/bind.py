@@ -5,11 +5,7 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.javascript.bindings import Binding, Scope, Sdk, member_of
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-    string_value,
-)
+from deprecify.scanner.javascript.syntax import named, node_text, string_value
 from deprecify.scanner.javascript.values import Values
 
 

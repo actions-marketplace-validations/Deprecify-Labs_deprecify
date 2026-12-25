@@ -23,9 +23,9 @@ from deprecify.cli.agent_options import (
     TasksOption,
     TimeoutOption,
 )  # fmt: skip
-from deprecify.cli.common import Format, Output, emit, fail, fmt
-from deprecify.cli.verify_options import cache
+from deprecify.cli.common import Format, Output, emit, fail, fmt, say
 from deprecify.extras import missing
+from deprecify.verify.cache import folder
 
 
 def agent_check(
@@ -62,13 +62,12 @@ def agent_check(
         fail(str(exc))
     if not Docker.available():  # the programs are AI-written: they only run in a container
         fail("agent-check runs the agents' programs in Docker, which isn't running here")
-    say = lambda text: typer.echo(text + "...", err=True)  # noqa: E731
-    chosen = _agent(agent, recorded, max_cost, monthly_cap, say)
+    chosen = _agent(agent, recorded, max_cost, monthly_cap)
     source = Path(spec)
     if spec.startswith("https://"):  # saved as a file the agent can read
         source = Path(tempfile.mkdtemp(prefix="deprecify-spec-")) / "openapi.json"
         source.write_text(json.dumps(document, indent=1), encoding="utf-8")
-    report = run(document, suite, Docs.gather(source, docs), chosen, Docker(cache()),
+    report = run(document, suite, Docs.gather(source, docs), chosen, Docker(folder()),
                  attempts=attempts, timeout=timeout, say=say)  # fmt: skip
     if record:
         agents.save(record, chosen.name, [o.attempt for o in report.outcomes])
@@ -78,7 +77,7 @@ def agent_check(
         emit((agent_html if output_format == Format.html else agent_text).render(report), output)
 
 
-def _agent(name: AgentName, recorded: Path | None, max_cost: float, monthly_cap: float | None, say):
+def _agent(name: AgentName, recorded: Path | None, max_cost: float, monthly_cap: float | None):
     from deprecify.agentcheck.agents import Recorded
 
     if name == AgentName.recorded:

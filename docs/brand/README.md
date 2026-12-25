@@ -4,7 +4,7 @@
 
 **The Sunset D.** A bold D whose opening ends at a horizon, with the sun half set on it. In our
 trade a *sunset* is the day an API stops working; Deprecify sees it coming. The same idea runs
-through the website and the dashboard: a sunset sky, and coral for whatever is past its sunset.
+through the website, the dashboard and the reports: a sunset sky, and red for whatever needs you now.
 
 ## The files
 
@@ -17,23 +17,34 @@ through the website and the dashboard: a sunset sky, and coral for whatever is p
 | `deprecify-avatar.svg`, `png/deprecify-avatar-1024.png` | Profile pictures (GitHub, X, LinkedIn, YouTube), which are cut into a circle |
 | `deprecify-mark-mono.svg` | One colour, when colour isn't possible |
 | `deprecify-mark-white.svg`, `deprecify-mark-ink.svg` | The D alone, white or ink, on photos or plain backgrounds |
-| `png/deprecify-icon-*.png` | The icon from 16 to 1024 px |
-| `favicon.ico` | Old browsers' tab icon (16 and 32 px) |
-| `social/` | Banners for X, LinkedIn and YouTube, and the bios: [the profile kit](social/README.md) |
+| `png/deprecify-icon-*.png` | The icon at 256, 512 and 1024 px |
+
+The website and the dashboard have their own small icons, for browser tabs and home screens, in
+`website/public/` and `src/deprecify/ui/static/`.
 
 ## Colours
 
 | Name | Hex | Means |
 |---|---|---|
-| Deprecify blue | `#2b59ff` | The brand; Deprecify's own work |
+| Deprecify blue | `#2b59ff` | The brand: buttons, links, and charts that only count things |
+| Navy | `#0b1233` | The menu, the sky at the top, and the page at night |
 | Ink | `#101a3a` | Text |
-| Coral | `#ff4b45` | Past its sunset |
-| Amber | `#ffb02e` | Close to its sunset |
-| Green | `#12b981` | Proved by tests |
-| Sun | `#ffe08a` to `#ff6a45` | The sun in the icon, and sunset gradients |
+| Page | `#f4f7fd` | The background by day, under white cards |
+| Red | `#d42a35` | Critical. Red always means "look here" |
+| Orange | `#df6710` | High |
+| Gold | `#b38700` | Medium |
+| Slate | `#7884aa` | Low |
+| Green | `#0a7a55` | Healthy, or your tests pass |
+| Sky | `#0b1233`, `#1c3a9c`, `#6d90ea`, `#ffc99b` | The first screen of the website, and the health score |
+| Sun | `#ffe9ae`, `#ffb765`, `#ff7a4f` | The sun over the horizon |
 
-Backgrounds are white, or a sky gradient from pale blue (`#e6efff`) to apricot (`#ffe1c9`).
-There is no dark theme.
+The icon keeps its own sun, `#ffe08a` to `#ff6a45`.
+
+**By day** pages are light, with white cards. **By night** they are navy, never black, and each colour
+has a lighter twin. The one place where all of them are written is
+[`src/deprecify/theme/theme.css`](../../src/deprecify/theme/theme.css): the dashboard, the reports and
+the website read that file, and a test checks that no other file names a colour. Every level has its
+own shape as well, so it can be told without colour.
 
 ## Type
 

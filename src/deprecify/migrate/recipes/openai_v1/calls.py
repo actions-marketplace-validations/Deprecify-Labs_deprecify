@@ -30,7 +30,8 @@ from deprecify.migrate.recipes.pytools import (
 )
 from deprecify.migrate.recipes.pytools import module_alias as alias_of
 
-KEY = 'os.environ.get("OPENAI_API_KEY", "")'
+# 0.x only missed the key when a call was made; a new client refuses to start without one.
+KEY = 'os.environ.get("OPENAI_API_KEY", "none")'
 
 
 class Calls(cst.CSTTransformer):

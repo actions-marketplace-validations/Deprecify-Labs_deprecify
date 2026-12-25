@@ -9,7 +9,7 @@ from deprecify.output.labels import deadline, files_line, pinned_lines, plural, 
 
 
 def _tiles(report: CheckReport) -> str:
-    counts = {name: 0 for name in BUCKETS}
+    counts = dict.fromkeys(BUCKETS, 0)
     for finding in report.findings:
         counts[bucket(finding.deprecation, report.as_of)] += 1
     tiles = "".join(

@@ -5,16 +5,9 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.javascript.bindings import Scope, Sdk
-from deprecify.scanner.javascript.constants import (
-    CLASSES,
-    FUNCTIONS,
-)
+from deprecify.scanner.javascript.constants import CLASSES, FUNCTIONS
 from deprecify.scanner.javascript.statements import Statements
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-    property_name,
-)
+from deprecify.scanner.javascript.syntax import inside, named, node_text, property_name
 
 
 class ClassMembers(Statements):
@@ -23,42 +16,49 @@ class ClassMembers(Statements):
         getters: list[Node] = []
         for member in named(body):
             if member.type in ("public_field_definition", "field_definition"):
-                name = member.child_by_field_name("name") or member.child_by_field_name("property")
-                binding = self._value_binding(member.child_by_field_name("value"))
-                if not isinstance(binding, Sdk):
-                    binding = self._type_binding(member.child_by_field_name("type")) or binding
-                if name is not None and binding is not None:
-                    scope.attrs[node_text(name)] = binding
+                self._collect_field(member, scope)
             elif member.type == "method_definition":
                 method = Scope("function", owner=scope)
                 self._bind_params(member, method)
                 if node_text(member.child_by_field_name("name")) == "constructor":
-                    for param in named(member.child_by_field_name("parameters")):
-                        is_property = any(
-                            c.type == "accessibility_modifier" or c.type == "readonly"
-                            for c in param.children
-                        )
-                        pattern = param.child_by_field_name("pattern")
-                        if is_property and pattern is not None:  # constructor(private s: Stripe)
-                            binding = method.names.get(node_text(pattern))
-                            if binding is not None:
-                                scope.attrs[node_text(pattern)] = binding
-                self.scopes.append(method)
+                    self._collect_properties(member, method, scope)
                 if any(c.type == "get" for c in member.children):
                     getters.append(member)  # read after every method has been seen
                 else:
+                    self.scopes.append(method)
                     self._collect_method(member.child_by_field_name("body"), method, scope)
-                self.scopes.pop()
-        for member in getters:  # get client() { return this._client; }
-            body = named(member.child_by_field_name("body"))
-            if len(body) == 1 and body[0].type == "return_statement":
-                self.scopes.append(Scope("function", owner=scope))
-                returned = named(body[0])
-                binding = self._value_binding(returned[0]) if returned else None
-                self.scopes.pop()
-                name = node_text(member.child_by_field_name("name"))
-                if binding is not None and name:
-                    scope.attrs.setdefault(name, binding)
+                    self.scopes.pop()
+        for member in getters:
+            self._collect_getter(member, scope)
+
+    def _collect_field(self, member: Node, scope: Scope) -> None:
+        name = member.child_by_field_name("name") or member.child_by_field_name("property")
+        binding = self._value_binding(member.child_by_field_name("value"))
+        if not isinstance(binding, Sdk):
+            binding = self._type_binding(member.child_by_field_name("type")) or binding
+        if name is not None and binding is not None:
+            scope.attrs[node_text(name)] = binding
+
+    def _collect_properties(self, constructor: Node, method: Scope, scope: Scope) -> None:
+        """constructor(private stripe: Stripe): a parameter that is a field too."""
+        for param in named(constructor.child_by_field_name("parameters")):
+            pattern = param.child_by_field_name("pattern")
+            kept = any(c.type in ("accessibility_modifier", "readonly") for c in param.children)
+            binding = method.names.get(node_text(pattern)) if kept and pattern else None
+            if binding is not None:
+                scope.attrs[node_text(pattern)] = binding
+
+    def _collect_getter(self, member: Node, scope: Scope) -> None:
+        """get client() { return this._client; }"""
+        body = named(member.child_by_field_name("body"))
+        if len(body) != 1 or body[0].type != "return_statement":
+            return
+        self.scopes.append(Scope("function", owner=scope))
+        binding = self._value_binding(inside(body[0]))
+        self.scopes.pop()
+        name = node_text(member.child_by_field_name("name"))
+        if binding is not None and name:
+            scope.attrs.setdefault(name, binding)
 
     def _collect_method(self, body: Node | None, method: Scope, owner: Scope) -> None:
         """Walk a method in source order: local variables, then `this.x = ...`."""

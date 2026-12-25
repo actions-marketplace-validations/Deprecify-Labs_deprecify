@@ -8,6 +8,15 @@ from deprecify.scanner.java.bindings import Scope
 from deprecify.scanner.java.syntax import named, node_text
 from deprecify.scanner.java.values import Values
 
+FIELDS = ("field_declaration", "constant_declaration")
+
+
+def _members(node: Node) -> list[Node]:
+    """What a class's body declares. An enum's methods come after its constants."""
+    body = named(node.child_by_field_name("body"))
+    later = [m for part in body if part.type == "enum_body_declarations" for m in named(part)]
+    return [part for part in body if part.type != "enum_body_declarations"] + later
+
 
 class Declarations(Values):
     def _bind_params(self, params: Node | None, scope: Scope) -> None:
@@ -29,37 +38,39 @@ class Declarations(Values):
                 )
 
     def _class(self, node: Node) -> None:
-        superclass = node.child_by_field_name("superclass")
-        for type_node in named(superclass) + named(node.child_by_field_name("interfaces")):
-            for candidate in [type_node, *named(type_node)]:
-                resolved = self._type(candidate)
-                if resolved is not None:  # class Client extends StripeClient
-                    self._add(resolved.api, candidate, resolved.symbol, "reference")
-                    break
+        extended = named(node.child_by_field_name("superclass"))
+        for type_node in extended + named(node.child_by_field_name("interfaces")):
+            self._supertype(type_node)
         scope = Scope("class")
         self._bind_params(node.child_by_field_name("parameters"), scope)  # record components
-        body = node.child_by_field_name("body")
-        members = named(body)
-        for member in list(members):
-            if member.type == "enum_body_declarations":
-                members.extend(named(member))
+        members = _members(node)
         for member in members:  # fields are visible in every method, wherever declared
-            if member.type in ("field_declaration", "constant_declaration"):
-                type_node = member.child_by_field_name("type")
-                for declarator in named(member):
-                    if declarator.type == "variable_declarator":
-                        name = node_text(declarator.child_by_field_name("name"))
-                        scope.names[name] = self._declared(
-                            type_node, declarator.child_by_field_name("value")
-                        )
+            if member.type in FIELDS:
+                self._bind_field(member, scope)
         self.scopes.append(scope)
         for member in members:
-            if member.type in ("field_declaration", "constant_declaration"):
+            if member.type in FIELDS:
                 for declarator in named(member):
                     self.visit(declarator.child_by_field_name("value"))
-            elif member.type != "enum_body_declarations":
+            else:
                 self.visit(member)
         self.scopes.pop()
+
+    def _supertype(self, type_node: Node) -> None:
+        """`class Client extends StripeClient`, and the types inside `extends Page<Charge>`."""
+        for candidate in [type_node, *named(type_node)]:
+            resolved = self._type(candidate)
+            if resolved is not None:
+                self._add(resolved.api, candidate, resolved.symbol, "reference")
+                return
+
+    def _bind_field(self, field: Node, scope: Scope) -> None:
+        type_node = field.child_by_field_name("type")
+        for declarator in named(field):
+            if declarator.type == "variable_declarator":
+                name = node_text(declarator.child_by_field_name("name"))
+                value = declarator.child_by_field_name("value")
+                scope.names[name] = self._declared(type_node, value)
 
     def _in_scope(self, kind: str, params: Node | None, *bodies: Node | None) -> None:
         scope = Scope(kind)

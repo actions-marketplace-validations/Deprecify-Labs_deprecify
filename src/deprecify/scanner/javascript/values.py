@@ -5,17 +5,10 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.javascript.bindings import Binding, Module, Sdk, Text, member_of
-from deprecify.scanner.javascript.constants import (
-    WRAPPERS,
-)
+from deprecify.scanner.javascript.constants import WRAPPERS
 from deprecify.scanner.javascript.modules import target
 from deprecify.scanner.javascript.strings import Strings
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-    string_value,
-    unwrap,
-)
+from deprecify.scanner.javascript.syntax import inside, named, node_text, string_value, unwrap
 
 
 class Values(Strings):
@@ -60,27 +53,22 @@ class Values(Strings):
 
     def _type_binding(self, node: Node | None) -> Sdk | None:
         """`client: OpenAI`, `OpenAI | null` and `Stripe.Customer` mean an SDK object."""
-        if node is None:
-            return None
-        kind = node.type
-        if kind in ("type_annotation", "parenthesized_type"):
-            children = named(node)
-            return self._type_binding(children[0]) if children else None
-        if kind == "union_type":
-            for child in named(node):
-                binding = self._type_binding(child)
-                if binding:
-                    return binding
-            return None
-        if kind == "generic_type":
-            return self._type_binding(node.child_by_field_name("name"))
-        if kind in ("type_identifier", "nested_type_identifier", "identifier"):
-            head, *rest = node_text(node).split(".")
-            binding = self._lookup(head)
-            if not isinstance(binding, Sdk):
-                return None
-            for part in rest:
-                binding = member_of(binding, part)
-            if isinstance(binding, Sdk):
-                return Sdk(binding.api, binding.symbol + "()")
+        match node.type if node is not None else None:
+            case "type_annotation" | "parenthesized_type":
+                return self._type_binding(inside(node))
+            case "union_type":
+                return next(filter(None, map(self._type_binding, named(node))), None)
+            case "generic_type":
+                return self._type_binding(node.child_by_field_name("name"))
+            case "type_identifier" | "nested_type_identifier" | "identifier":
+                return self._named_type(node_text(node))
         return None
+
+    def _named_type(self, name: str) -> Sdk | None:
+        head, *rest = name.split(".")
+        binding = self._lookup(head)
+        if not isinstance(binding, Sdk):
+            return None
+        for part in rest:
+            binding = member_of(binding, part)
+        return Sdk(binding.api, binding.symbol + "()") if isinstance(binding, Sdk) else None

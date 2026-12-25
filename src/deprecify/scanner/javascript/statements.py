@@ -6,11 +6,7 @@ from tree_sitter import Node
 
 from deprecify.scanner.javascript.bindings import Sdk
 from deprecify.scanner.javascript.imports import Importer
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-    property_name,
-)
+from deprecify.scanner.javascript.syntax import named, node_text, property_name
 
 
 class Statements(Importer):

@@ -1,10 +1,13 @@
-"""Scan the Explore page's public repositories and write the results for the website.
+"""Audit the Explore page's public repositories and write their reports for the website.
 
 Each repository is pinned to a commit in tools/explore.toml. This fetches that commit alone (no
-history), runs `deprecify check` on it, and writes website/public/explore/<name>.json plus an
-index. No code is copied: only file paths, line numbers and the SDK names or model IDs found.
+history), runs the same audit as `deprecify audit`, and writes website/public/explore/<name>.json,
+which the dashboard on the website opens, and the cards in website/src/content/explore.json.
 
-    uv run python tools/explore.py            # scan the pinned commits
+What is never written: weaknesses in a project's own code, secret keys, lines of code, and a verdict
+on a licence, since only the project knows who uses its app. `public()` takes them out.
+
+    uv run python tools/explore.py            # audit the pinned commits
     uv run python tools/explore.py --latest   # move each pin to the newest commit first
 """
 
@@ -12,49 +15,31 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
-import shutil
 import subprocess
 import tempfile
 import time
 import tomllib
-from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from collections import Counter
+from pathlib import Path
+
+from deprecify.audit import audit, saved
+from deprecify.audit.history import changes
+from deprecify.audit.problem import CODE, LICENCE
+from deprecify.audit.report import to_dict
+from deprecify.audit.result import Audit
 
 ROOT = Path(__file__).resolve().parent.parent
 LIST = ROOT / "tools/explore.toml"
 OUT = ROOT / "website/public/explore"
-TEXT = {"text": True, "encoding": "utf-8", "errors": "replace"}
-
-TESTS = re.compile(
-    r"(^|/)([\w-]*[_-])?(tests?|__tests__|spec|specs|testing|e2e)(/|$)"  # a test folder
-    r"|(^|/|[-_.])(tests?|spec)([-_.][^/]*)?$"  # or a test file: test_x.py, x_test.go, x.test.ts
-    r"|(^|/)conftest\.py$"
-)
-JAVA_TEST = re.compile(r"[a-z0-9]Tests?\.(java|kt)$")  # Java's convention: ChatModelTest.java
-EXAMPLES = re.compile(
-    r"(^|/)(examples?|samples?|sample_apps|demos?|cookbooks?|notebooks?"
-    r"|quickstarts?|tutorials?|templates?)(/|$)",
-    re.I,
-)
-DOCS = re.compile(r"(^|/)(docs?|documentation|website|site)(/|$)", re.I)
-
-
-def area(path: str) -> str:
-    """Where a place sits: in the project's own code, its tests, its examples or its docs."""
-    if TESTS.search(path.lower()) or JAVA_TEST.search(path):
-        return "tests"
-    if EXAMPLES.search(path):
-        return "examples"
-    if DOCS.search(path):
-        return "docs"
-    return "code"
+CARDS = ROOT / "website/src/content/explore.json"
+PRIVATE = {CODE, LICENCE}
 
 
 def git(*args: str, cwd: Path | None = None, tries: int = 1) -> str:
     """Run git; network commands get a few tries, since GitHub sometimes drops a connection."""
     for attempt in range(1, tries + 1):
-        done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, **TEXT)
+        done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")  # fmt: skip
         if done.returncode == 0:
             return done.stdout
         if attempt < tries:
@@ -75,102 +60,103 @@ def fetch(repo: str, commit: str, into: Path) -> str:
     return git("show", "-s", "--format=%cI", "HEAD", cwd=into).strip()
 
 
-def check(folder: Path) -> dict:
-    exe = shutil.which("deprecify")
-    if not exe:
-        raise SystemExit("deprecify isn't on PATH: run this with `uv run`.")
-    done = subprocess.run([exe, "check", str(folder), "--json"], capture_output=True, **TEXT)
-    if done.returncode not in (0, 1):
-        raise SystemExit(f"deprecify check failed on {folder}:\n{done.stderr}")
-    return json.loads(done.stdout)
-
-
-def report(entry: dict, commit: str, committed: str, result: dict, version: str) -> dict:
-    findings = []
-    for f in result["findings"]:
-        sites = [{**s, "area": area(s["file"])} for s in f["sites"]]
-        keep = (
-            "id",
-            "provider",
-            "title",
-            "kind",
-            "sunset",
-            "bucket",
-            "replacement",
-            "source",
-            "notes",
-        )
-        findings.append(
-            {**{k: f.get(k) for k in keep}, "pinned": f.get("pinned") or {}, "sites": sites}
-        )
-    return {
-        "repo": entry["repo"],
-        "about": entry["about"],
-        "archived": entry.get("archived", False),
-        "commit": commit,
-        "committed": committed,
-        "scanned": result["as_of"],
-        "deprecify": version,
-        "data_from": result.get("data_from"),
-        "deprecations_checked": result.get("deprecations_checked"),
-        "files_scanned": result["files_scanned"],
-        "languages": result["languages"],
-        "unread": len(result.get("errors") or []),
-        "findings": findings,
+def earlier(old: dict) -> dict:
+    """The day that an earlier report was made, as History keeps it."""
+    keep = ("title", "severity", "kind", "cost", "subject")
+    about = {
+        p["id"]: {k: p[k] for k in keep} | {"notices": [n["id"] for n in p["notices"]]}
+        for p in old["problems"]
     }
-
-
-def summary(data: dict) -> dict:
-    """The card on the Explore page: counts by deadline, and how many are in its own code."""
-    buckets: dict[str, int] = {}
-    in_code = 0
-    for f in data["findings"]:
-        buckets[f["bucket"]] = buckets.get(f["bucket"], 0) + 1
-        in_code += any(s["area"] == "code" for s in f["sites"])
-    upcoming = sorted(
-        f["sunset"] for f in data["findings"] if f["sunset"] and f["bucket"] != "overdue"
-    )
-    places = {}
-    for f in data["findings"]:
-        for s in f["sites"]:
-            places[s["area"]] = places.get(s["area"], 0) + 1
-    keep = (
-        "repo",
-        "about",
-        "archived",
-        "commit",
-        "committed",
-        "scanned",
-        "files_scanned",
-        "languages",
-    )
     return {
-        **{k: data[k] for k in keep},
-        "slug": slug(data["repo"]),
-        "deprecations": len(data["findings"]),
-        "in_code": in_code,
-        "buckets": buckets,
-        "places": places,
-        "next": upcoming[0] if upcoming else None,
-    }
+        "date": old["as_of"], "score": old["score"]["now"], "checked": old["checked"],
+        "problems": about,
+    }  # fmt: skip
+
+
+def days(result: Audit, old: dict | None) -> list[dict]:
+    """Every week's score, from the report before this one, and what changed since then."""
+    today = saved.day(result.problems, result.check.as_of, result.checked)
+    if not old:
+        return changes([today])
+    before = [day for day in old["days"] if day["date"] != today["date"]]
+    if old["as_of"] == today["date"]:  # made again on the same day: nothing to compare with
+        return [*before, old["days"][-1]] if old["days"] else changes([today])
+    return [*before, changes([earlier(old), today])[-1]]
+
+
+def public(result: Audit, entry: dict, old: dict | None) -> dict:
+    """The report without anything that isn't public already."""
+    result.problems = [p for p in result.problems if p.kind not in PRIVATE]
+    result.ignored = []
+    result.checked = tuple(kind for kind in result.checked if kind not in PRIVATE)
+    result.days = []
+    result.choices.licences.own.clear()  # what the project decided for itself
+    told = to_dict(result)
+    told["repo"] |= {"name": entry["repo"], "branch": "", "commit": entry["commit"]}
+    told["public"] = True
+    told["days"] = days(result, old)
+    for asks in told["licences"]["asks"].values():
+        for name in ("must", "result", "rule"):
+            asks.pop(name)
+    for row in told["packages"]:
+        row.pop("result", None)
+        if row.get("health") == "licence":
+            row["health"] = row.get("step", "")
+    return told
+
+
+def card(entry: dict, told: dict, committed: str) -> dict:
+    """What the Explore page shows about a project."""
+    problems = told["problems"]
+    ahead = sorted(p["due"] for p in problems if p["due"] and p["due"] >= told["as_of"])
+    last = told["days"][-1]
+    since = told["days"][-2] if len(told["days"]) > 1 else None
+    return {
+        "repo": entry["repo"], "slug": slug(entry["repo"]), "about": entry["about"],
+        "archived": entry.get("archived", False), "commit": entry["commit"],
+        "committed": committed, "scanned": told["as_of"], "files": told["read"]["files"],
+        "languages": told["read"]["languages"], "score": told["score"]["now"],
+        "problems": len(problems), "own": sum(p["part"] == "code" for p in problems),
+        "severities": dict(Counter(p["severity"] for p in problems)),
+        "kinds": dict(Counter(p["kind"] for p in problems)),
+        "next": ahead[0] if ahead else None,
+        "since": {"date": since["date"], "score": since["score"], "new": last["new_count"],
+                  "gone": last["gone_count"]} if since else None,
+    }  # fmt: skip
 
 
 def slug(repo: str) -> str:
     return repo.replace("/", "--").lower()
 
 
+def lines(told: dict) -> str:
+    """JSON with one line for each problem and package, so a week's change is easy to read."""
+
+    def text(value) -> str:
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    parts = []
+    for name, value in told.items():
+        rows = value if isinstance(value, list) else None
+        body = "[\n" + ",\n".join(map(text, rows)) + "\n]" if rows else text(value)
+        parts.append(f"{text(name)}:{body}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
+def read(path: Path) -> dict | None:
+    """An earlier report; None when there is none, or it was made before version 2."""
+    if not path.exists():
+        return None
+    old = json.loads(path.read_text(encoding="utf-8"))
+    return old if "problems" in old else None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--latest", action="store_true", help="move each pin to the newest commit")
-    parser.add_argument("--only", action="append", default=[], help="scan only this repository")
-    parser.add_argument(
-        "--reindex",
-        action="store_true",
-        help="only re-sort places into areas, and rebuild the index",
-    )
+    parser.add_argument("--only", action="append", default=[], help="audit only this repository")
     args = parser.parse_args()
-    listing = tomllib.loads(LIST.read_text(encoding="utf-8"))
-    repos = listing["repo"]
+    repos = tomllib.loads(LIST.read_text(encoding="utf-8"))["repo"]
     if args.latest:
         text = LIST.read_text(encoding="utf-8")
         for entry in repos:
@@ -178,37 +164,26 @@ def main() -> None:
             text = text.replace(f'commit = "{entry["commit"]}"', f'commit = "{new}"')
             entry["commit"] = new
         LIST.write_text(text, encoding="utf-8")
-    version = subprocess.run([shutil.which("deprecify") or "deprecify", "--version"],
-                             capture_output=True, **TEXT).stdout.split()[-1]  # fmt: skip
     OUT.mkdir(parents=True, exist_ok=True)
+    known = json.loads(CARDS.read_text(encoding="utf-8")) if CARDS.exists() else []
+    cards = {one["repo"]: one for one in known}
     for entry in repos:
-        if args.reindex or (args.only and entry["repo"] not in args.only):
+        if args.only and entry["repo"] not in args.only:
             continue
         with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / PurePosixPath(entry["repo"]).name
+            folder = Path(tmp).resolve() / "code"
+            folder.mkdir()
             committed = fetch(entry["repo"], entry["commit"], folder)
-            data = report(entry, entry["commit"], committed, check(folder), version)
+            result = audit(folder, remember=False)
+        if not result.security.made:
+            raise SystemExit(f"The security list couldn't be read. {result.security.note}")
         target = OUT / f"{slug(entry['repo'])}.json"
-        target.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(
-            f"{entry['repo']}: {len(data['findings'])} deprecations, {data['files_scanned']} files"
-        )
-    cards = []
-    for entry in repos:
-        path = OUT / f"{slug(entry['repo'])}.json"
-        if not path.exists():
-            continue
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if args.reindex:  # the rules in area() changed: apply them to the reports as they are
-            for finding in data["findings"]:
-                for site in finding["sites"]:
-                    site["area"] = area(site["file"])
-            path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        cards.append(summary(data))
-    index = {"updated": datetime.now(UTC).date().isoformat(), "repos": cards}
-    (OUT / "index.json").write_text(
-        json.dumps(index, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+        told = public(result, entry, read(target))
+        target.write_text(lines(told), encoding="utf-8")
+        cards[entry["repo"]] = card(entry, told, committed)
+        print(f"{entry['repo']}: {told['score']['now']} of 100, {len(told['problems'])} problems")
+    listed = [cards[entry["repo"]] for entry in repos if entry["repo"] in cards]
+    CARDS.write_text(json.dumps(listed, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

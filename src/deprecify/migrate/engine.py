@@ -6,15 +6,13 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 
-from deprecify import textfile
 from deprecify.deprecations import KnowledgeBase, check, load
-from deprecify.migrate.model import FileChange, MigrationReport, Note
+from deprecify.migrate.model import MigrationReport
 from deprecify.migrate.recipe import Recipe
 from deprecify.migrate.recipes import RECIPES, recipe
+from deprecify.migrate.working import WorkingCopy
 from deprecify.models import CallSite
 from deprecify.scanner.files import walk
-
-LINK = "Not changed: a symbolic link. The file it points to is changed if it's in this repository"
 
 
 def _files(chosen: Recipe, report, sources: list[str], read) -> dict[str, list[CallSite]]:
@@ -47,46 +45,39 @@ def migrate(
     chosen = [recipe(name, extra) for name in recipes] or [*RECIPES, *extra]
     report = check(root, exclude=exclude, knowledge_base=kb)
     base = Path(report.scan.root)
-    sources, manifests = walk(base, tuple(exclude))
-    texts: dict[str, str] = {}
-
-    def read(file: str) -> str:
-        if file not in texts:
-            texts[file] = textfile.read(base / file)
-        return texts[file]
-
     out = MigrationReport(str(base), [r.id for r in chosen], unread=list(report.scan.errors))
-    originals: dict[str, str] = {}
-    changed_by: dict[str, list[str]] = {}
-
-    def change(file: str, after: str, by: str) -> None:
-        if (base / file).is_symlink():  # writing through it could reach outside the repo
-            out.notes.append(Note(file, 1, by, LINK))
-            return
-        originals.setdefault(file, read(file))
-        texts[file] = after
-        changed_by.setdefault(file, []).append(by)
-
-    source_files = [p.relative_to(base).as_posix() for p in sources]
-    manifest_files = [p.relative_to(base).as_posix() for p in manifests]
+    copy = WorkingCopy(base, out)
+    sources, manifests = (
+        [path.relative_to(base).as_posix() for path in paths]
+        for paths in walk(base, tuple(exclude))
+    )
     for current in chosen:
-        touched = False
-        for file, sites in _files(current, report, source_files, read).items():
-            before = read(file)
-            after, notes = current.rewrite(before, file, sites, kb)
-            out.notes += notes
-            if after != before:
-                change(file, after, current.id)
-                touched = True
-
-        def used(needle: str, kinds=current.suffixes) -> bool:  # still in a source file?
-            return any(needle in read(f) for f in source_files if f.endswith(kinds))
-
-        for file in manifest_files if touched else ():
-            after, notes = current.manifest_edit(read(file), file, used)
-            out.notes += notes
-            if after != read(file):
-                change(file, after, current.id)
-    for file, before in originals.items():
-        out.changes.append(FileChange(file, before, texts[file], changed_by[file]))
+        found = _files(current, report, sources, copy.read)
+        if _rewrite(current, found, copy, kb):
+            _edit_manifests(current, sources, manifests, copy)
+    out.changes += copy.changes()
     return out
+
+
+def _rewrite(chosen: Recipe, found: dict, copy: WorkingCopy, kb: KnowledgeBase) -> bool:
+    """Run one recipe on its files. True when it changed any."""
+    done, touched = {}, False
+    for file, sites in found.items():
+        done[file] = (copy.read(file), *chosen.rewrite(copy.read(file), file, sites, kb))
+    for file, (before, after, notes) in chosen.settle(done).items():
+        copy.report.notes += notes
+        if after != before:
+            copy.change(file, after, chosen.id)
+            touched = True
+    return touched
+
+
+def _edit_manifests(chosen: Recipe, sources: list, manifests: list, copy: WorkingCopy) -> None:
+    def used(needle: str, kinds=chosen.suffixes) -> bool:  # still in a source file?
+        return any(needle in copy.read(file) for file in sources if file.endswith(kinds))
+
+    for file in manifests:
+        after, notes = chosen.manifest_edit(copy.read(file), file, used)
+        copy.report.notes += notes
+        if after != copy.read(file):
+            copy.change(file, after, chosen.id)

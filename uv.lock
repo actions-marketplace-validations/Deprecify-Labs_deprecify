@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -368,12 +368,15 @@ name = "deprecify"
 source = { editable = "." }
 dependencies = [
     { name = "libcst" },
+    { name = "packaging" },
     { name = "pyyaml" },
+    { name = "starlette" },
     { name = "tree-sitter" },
     { name = "tree-sitter-java" },
     { name = "tree-sitter-javascript" },
     { name = "tree-sitter-typescript" },
     { name = "typer" },
+    { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
@@ -384,14 +387,10 @@ ai = [
 mcp = [
     { name = "mcp" },
 ]
-ui = [
-    { name = "starlette" },
-    { name = "uvicorn" },
-]
 
 [package.dev-dependencies]
 dev = [
-    { name = "deprecify", extra = ["ai", "mcp", "ui"] },
+    { name = "deprecify", extra = ["ai", "mcp"] },
     { name = "httpx2" },
     { name = "openai" },
     { name = "pytest" },
@@ -405,20 +404,21 @@ requires-dist = [
     { name = "keyring", marker = "extra == 'ai'", specifier = ">=25.7.0" },
     { name = "libcst", specifier = ">=1.9.0" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3.0" },
+    { name = "packaging", specifier = ">=24.0" },
     { name = "pyyaml", specifier = ">=6.0.4" },
-    { name = "starlette", marker = "extra == 'ui'", specifier = ">=1.10.0" },
+    { name = "starlette", specifier = ">=1.10.0" },
     { name = "tree-sitter", specifier = ">=0.24" },
     { name = "tree-sitter-java", specifier = ">=0.23" },
     { name = "tree-sitter-javascript", specifier = ">=0.23" },
     { name = "tree-sitter-typescript", specifier = ">=0.23" },
     { name = "typer", specifier = ">=0.12" },
-    { name = "uvicorn", marker = "extra == 'ui'", specifier = ">=0.57.0" },
+    { name = "uvicorn", specifier = ">=0.57.0" },
 ]
 provides-extras = ["ai", "mcp", "ui"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "deprecify", extras = ["ui", "ai", "mcp"] },
+    { name = "deprecify", extras = ["ai", "mcp"] },
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "openai", specifier = ">=1,<2" },
     { name = "pytest", specifier = ">=8" },

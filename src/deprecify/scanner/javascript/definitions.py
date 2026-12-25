@@ -6,10 +6,7 @@ from tree_sitter import Node
 
 from deprecify.scanner.javascript.bindings import Scope
 from deprecify.scanner.javascript.members import ClassMembers
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-)
+from deprecify.scanner.javascript.syntax import named, node_text
 
 
 class Definitions(ClassMembers):

@@ -1,4 +1,5 @@
-"""A self-contained HTML page: inline styles, no scripts, nothing fetched from the web.
+"""A self-contained HTML page in the dashboard's theme: styles and fonts inside it, no scripts,
+nothing fetched from the web.
 
 Every value that comes from the scanned code or the knowledge base goes through
 `esc`, so a file name or symbol can't inject markup into the report.
@@ -10,7 +11,7 @@ from html import escape
 from importlib import resources
 from string import Template
 
-from deprecify import __version__
+from deprecify import __version__, theme
 
 CLASS = {
     "overdue": "overdue",
@@ -50,5 +51,9 @@ def page(title: str, subtitle: str, body: str) -> str:
         )
     )
     return template.substitute(
-        title=esc(title), subtitle=esc(subtitle), body=body, version=esc(__version__)
+        title=esc(title),
+        subtitle=esc(subtitle),
+        body=body,
+        version=esc(__version__),
+        theme=theme.inline(),
     )

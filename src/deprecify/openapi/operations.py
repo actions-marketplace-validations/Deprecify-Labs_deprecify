@@ -35,6 +35,10 @@ def _change(rule: str, operation: str, **extra) -> Change:
     return Change(level, rule, operation, "operation", message, **extra)
 
 
+def _version(document: dict) -> str:
+    return str((document.get("info") or {}).get("version", ""))
+
+
 def diff_documents(old: dict, new: dict, old_source: str = "old", new_source: str = "new"):
     """A DiffReport of every change, breaking first."""
     old_refs, new_refs = Resolver(old), Resolver(new)
@@ -62,5 +66,4 @@ def diff_documents(old: dict, new: dict, old_source: str = "old", new_source: st
         compare_security(diff, old, new, old_op, new_op)
     compare_schemes(old, new, out)
     out.sort(key=lambda c: (LEVELS.index(c.level), c.operation, c.where, c.rule))
-    version = lambda doc: str((doc.get("info") or {}).get("version", ""))  # noqa: E731
-    return DiffReport(old_source, new_source, version(old), version(new), out)
+    return DiffReport(old_source, new_source, _version(old), _version(new), out)

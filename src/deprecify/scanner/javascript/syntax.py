@@ -5,20 +5,22 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.javascript.constants import WRAPPERS
-from deprecify.scanner.tree import node_text as node_text  # shared by both scanners
-from deprecify.scanner.tree import operands as operands
+from deprecify.scanner.tree import joined as joined  # shared by both scanners
+from deprecify.scanner.tree import node_text as node_text
 
 
 def named(node: Node | None) -> list[Node]:
     return [c for c in node.named_children if c.type != "comment"] if node is not None else []
 
 
+def inside(node: Node) -> Node | None:
+    """The first part of a node, such as the expression in `${path}`."""
+    return next(iter(named(node)), None)
+
+
 def unwrap(node: Node) -> Node | None:
     """The expression inside a wrapper such as `(x)`, `x!` or `x as T`."""
-    children = named(node)
-    if not children:
-        return None
-    return children[-1] if node.type == "type_assertion" else children[0]
+    return next(reversed(named(node)), None) if node.type == "type_assertion" else inside(node)
 
 
 def string_value(node: Node | None) -> str | None:

@@ -177,6 +177,26 @@ def test_project_plans(tmp_path):
     assert project.python_for(tmp_path / "none", {"project": {"requires-python": "junk"}}) == "3.12"
 
 
+def test_an_app_that_is_no_package_is_not_built(tmp_path):
+    """uv doesn't build a project without a build system, and a build of two folders fails."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text("", encoding="utf-8")
+    toml = tmp_path / "pyproject.toml"
+
+    def install(text: str) -> str:
+        toml.write_text(text, encoding="utf-8")
+        return project.plan(tmp_path).install[0]
+
+    app = '[project]\nname = "x"\n[project.optional-dependencies]\ntest = ["pytest"]\n'
+    build = '[build-system]\nrequires = ["hatchling"]\n'
+    assert install(app) == "-r pyproject.toml --extra test"
+    assert install(app + build) == "-e .[test]"
+    assert install(app + build + "[tool.uv]\npackage = false\n") == "-r pyproject.toml --extra test"
+    assert install(app + "[tool.uv]\npackage = true\n") == "-e .[test]"
+    (tmp_path / "src").mkdir()
+    assert install(app) == "-e .[test]"
+
+
 def test_results_count_only_lines_passing_tests_ran(tmp_path):
     junit = tmp_path / "junit.xml"
     junit.write_text('<testsuite><testcase classname="t" name="a"/><testcase classname="t" '
@@ -264,7 +284,7 @@ def test_the_docker_sandbox_isolates_the_tests(tmp_path, monkeypatch):
         "npm_config_cache=/cache/npm" in tests
         and "MAVEN_OPTS=-Dmaven.repo.local=/cache/m2" in tests
     )
-    assert not any(part.startswith("OPENAI") or part.startswith("AWS") for part in tests)
+    assert not any(part.startswith(("OPENAI", "AWS")) for part in tests)
 
 
 def test_timeouts_and_a_missing_docker(tmp_path, monkeypatch):
@@ -277,11 +297,10 @@ def test_timeouts_and_a_missing_docker(tmp_path, monkeypatch):
         raise subprocess.TimeoutExpired(command, 5)
 
     monkeypatch.setattr(subprocess, "run", slow)
-    assert Docker(tmp_path).run(tmp_path, "x", network=False, timeout=5, image=PY312).timed_out
-    assert (
-        killed
-        and Local(tmp_path).run(tmp_path, "x", network=False, timeout=5, image=PY312).code == 124
-    )
+    for sandbox in (Docker(tmp_path), Local(tmp_path)):
+        done = sandbox.run(tmp_path, "x", network=False, timeout=5, image=PY312)
+        assert done.code == 124 and "timed out after 5 s" in done.output
+    assert killed
     monkeypatch.setattr("shutil.which", lambda name: None)
     assert Docker.available() is False
 

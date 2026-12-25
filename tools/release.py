@@ -18,7 +18,8 @@ import sys
 
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 # What goes into the package on PyPI, or into the GitHub Action that a release tag pins.
-SHIPPED = ("src/", "pyproject.toml", "README.md", "LICENSE", "NOTICE", "action.yml", "action/")
+SHIPPED = ("src/", "pyproject.toml", "hatch_build.py", "README.md", "LICENSE", "NOTICE",
+           "action.yml", "action/")  # fmt: skip
 
 
 def bump(tag: str, part: str) -> str:

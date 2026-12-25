@@ -40,6 +40,8 @@ class Deprecation:
     shared_ids: bool = False
     # Retired model ID -> the one the provider names in `replacement`, where it names exactly one.
     replacements: dict[str, str] = field(default_factory=dict)
+    # Retired model ID -> the ones it names, where it names several for the same kind of request.
+    options: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass
@@ -58,6 +60,15 @@ class KnowledgeBase:
             seen.add(model)
             model = mapping[model]
         return model if seen and model not in self.models else None
+
+    def choices(self, model: str) -> list[str]:
+        """The models in use that a provider names instead: a person picks one of them."""
+        retired, named = self.models, {k: (v,) for k, v in self.replacements.items()}
+        named |= {old: new for entry in self.entries for old, new in entry.options.items()}
+        line = [model]
+        for name in line:  # one that is retired too leads on to what replaces it
+            line += [new for new in named.get(name, ()) if new not in line]
+        return [name for name in line if name not in retired]
 
     @property
     def models(self) -> dict[str, list[Deprecation]]:

@@ -5,11 +5,9 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.java.bindings import Container, Sdk
-from deprecify.scanner.java.containers import (
-    CONTAINERS,
-)
+from deprecify.scanner.java.containers import CONTAINERS
 from deprecify.scanner.java.imports import Importer
-from deprecify.scanner.java.syntax import dotted_name, named, node_text
+from deprecify.scanner.java.syntax import dotted_name, inside, named, node_text
 
 
 class Types(Importer):
@@ -35,8 +33,7 @@ class Types(Importer):
             api = self._match(full)
             return Sdk(api, full) if api is not None else None
         if kind == "generic_type":
-            children = named(node)
-            return self._type(children[0]) if children else None
+            return self._type(inside(node))
         if kind == "annotated_type":
             children = [c for c in named(node) if c.type not in ("annotation", "marker_annotation")]
             return self._type(children[0]) if children else None
@@ -55,7 +52,7 @@ class Types(Importer):
         if sdk is not None:
             return Sdk(sdk.api, sdk.symbol + "()", element=self._type_argument(type_node))
         if type_node.type == "generic_type":
-            raw = named(type_node)[0] if named(type_node) else None
+            raw = inside(type_node)
             if raw is not None and node_text(raw).rsplit(".", 1)[-1] in CONTAINERS:
                 element = self._type_argument(type_node)
                 return Container(element) if element is not None else None

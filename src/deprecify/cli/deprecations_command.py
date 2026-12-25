@@ -33,6 +33,6 @@ def deprecations(
         emit(json.dumps(data, indent=2, default=str) + "\n", output)
         return
     lines = [f"{plural(len(entries), 'deprecation')}, as of {today:%d %b %Y}"]
-    for e in entries:
-        lines.append(f"{ICON[bucket(e, today)]} {e.id:46} {e.provider:14} {deadline(e, today)}")
+    lines += (f"{ICON[bucket(e, today)]} {e.id:46} {e.provider:14} {deadline(e, today)}"
+              for e in entries)  # fmt: skip
     emit("\n".join(lines) + "\n", output)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from tree_sitter import Node
 
 
@@ -25,3 +27,17 @@ def operands(node: Node) -> list[Node]:
         rights.append(right)
         node = left
     return [node, *reversed(rights)]
+
+
+def joined(node: Node, value: Callable[[Node], str | None]) -> str | None:
+    """The text that `a + b + c` makes, up to the first part whose value isn't known."""
+    first, *rest = operands(node)
+    text = value(first)
+    if text is None:
+        return None
+    for part in rest:
+        more = value(part)
+        if more is None:
+            break
+        text += more
+    return text

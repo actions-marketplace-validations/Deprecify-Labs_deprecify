@@ -8,7 +8,6 @@ are refused, which stops DNS rebinding.
 from __future__ import annotations
 
 import secrets
-from importlib import resources
 
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
@@ -17,15 +16,13 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
+from deprecify.ui import actions, built_on
 from deprecify.ui.ai_key import ai_key
+from deprecify.ui.assets import asset
+from deprecify.ui.fixes import Fixes
+from deprecify.ui.fixes import routes as fix_routes
 from deprecify.ui.state import State
 
-ASSETS = {
-    "index.html": "text/html; charset=utf-8",
-    "app.js": "text/javascript; charset=utf-8",
-    "app.css": "text/css; charset=utf-8",
-    "icon.svg": "image/svg+xml",
-}
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none'; "
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -35,15 +32,11 @@ HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
-MAX_PATTERNS, MAX_PATTERN = 100, 200
 
 
-def _asset(name: str) -> Response:
-    body = (resources.files("deprecify.ui") / "static" / name).read_bytes()
-    return Response(body, media_type=ASSETS[name])
-
-
-def create_app(state: State, token: str, hosts: set[str] | None) -> Starlette:
+def create_app(
+    state: State, token: str, hosts: set[str] | None, fixes: Fixes | None = None
+) -> Starlette:
     """`hosts`: the Host headers to accept, such as "127.0.0.1:8787"; None accepts any."""
 
     async def guard(request: Request, call_next) -> Response:
@@ -57,27 +50,13 @@ def create_app(state: State, token: str, hosts: set[str] | None) -> Starlette:
         response.headers.update(HEADERS)
         return response
 
-    async def asset(request: Request) -> Response:
-        name = request.path_params["name"]
-        return _asset(name) if name in ASSETS else PlainTextResponse("Not found", 404)
-
-    async def status(request: Request) -> Response:
-        return JSONResponse(state.status())
-
     async def report(request: Request) -> Response:
         if state.data is None:
             return JSONResponse(state.status(), status_code=503 if state.error else 202)
         return JSONResponse({"status": state.status(), **state.data})
 
     async def rescan(request: Request) -> Response:
-        try:
-            exclude = (await request.json()).get("exclude", state.exclude)
-        except (ValueError, AttributeError):
-            return JSONResponse({"error": "expected a JSON object"}, status_code=400)
-        valid = isinstance(exclude, list) and len(exclude) <= MAX_PATTERNS
-        if not valid or not all(isinstance(p, str) and 0 < len(p) <= MAX_PATTERN for p in exclude):
-            return JSONResponse({"error": "exclude: up to 100 short patterns"}, status_code=400)
-        started = state.rescan([p.strip() for p in exclude if p.strip()])
+        started = state.rescan()
         return JSONResponse(state.status(), status_code=202 if started else 409)
 
     def code(request: Request) -> Response:
@@ -86,13 +65,16 @@ def create_app(state: State, token: str, hosts: set[str] | None) -> Starlette:
         return JSONResponse(found) if found else JSONResponse({"error": "not found"}, 404)
 
     routes = [
-        Route("/", lambda request: _asset("index.html")),
-        Route("/assets/{name}", asset),
-        Route("/api/status", status),
+        Route("/", lambda request: asset("index.html")),
+        Route("/assets/{name:path}", lambda request: asset(request.path_params["name"])),
+        Route("/api/status", lambda request: JSONResponse(state.status())),
         Route("/api/report", report),
         Route("/api/rescan", rescan, methods=["POST"]),
         Route("/api/code", code),
         Route("/api/ai-key", ai_key, methods=["GET", "POST", "DELETE"]),
+        *actions.routes(state),
+        *built_on.routes(state),
+        *fix_routes(fixes or Fixes(state), state),
     ]
     middleware = [Middleware(BaseHTTPMiddleware, dispatch=guard)]
     return Starlette(routes=routes, middleware=middleware)

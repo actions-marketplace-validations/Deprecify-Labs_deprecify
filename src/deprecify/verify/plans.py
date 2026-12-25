@@ -14,6 +14,19 @@ NONE = (
 )
 
 
+ANY = (".txt", ".in")  # also the names of files that aren't Python's
+
+
+def reaches(tools, file: str) -> bool:
+    """False for code and package files of another language: these tests say nothing on them."""
+
+    def belongs(to) -> bool:
+        return file.endswith((*to.files, *(name for name in to.manifests if name not in ANY)))
+
+    every = (PythonTools, node_tools.NodeTools, java_tools.JavaTools)
+    return belongs(tools) or not any(map(belongs, every))
+
+
 def choose(root: Path, changed: list[str], cache: Path, kind: str | None = None):
     python = project.plan(root)
     found = [
@@ -24,4 +37,11 @@ def choose(root: Path, changed: list[str], cache: Path, kind: str | None = None)
     options = [t for t in found if t is not None and kind in (None, t.kind)]
     if not options:
         return None
-    return max(options, key=lambda tools: sum(file.endswith(tools.files) for file in changed))
+
+    def fits(tools) -> tuple[int, int]:  # with no code changed, whose manifests changed
+        return (
+            sum(file.endswith(tools.files) for file in changed),
+            sum(file.endswith(tools.manifests) for file in changed),
+        )
+
+    return max(options, key=fits)

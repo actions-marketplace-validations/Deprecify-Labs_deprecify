@@ -33,39 +33,35 @@ def read_version_catalog(path: Path, root: Path) -> list[Dependency]:
     """gradle/libs.versions.toml: the [libraries] table, with version.ref resolved."""
     data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     source = path.relative_to(root).as_posix()
-    versions = data.get("versions", {})
-
-    def version_of(spec: object) -> str:
-        if isinstance(spec, str):
-            return spec
-        if isinstance(spec, dict):
-            if "ref" in spec:
-                return version_of(versions.get(spec["ref"], ""))
-            for key in ("strictly", "require", "prefer"):
-                if key in spec:
-                    return str(spec[key])
-        return ""
-
     deps = []
     for library in data.get("libraries", {}).values():
-        if isinstance(library, str):
-            parts = library.split(":")
-            if len(parts) >= 2:
-                version = parts[2] if len(parts) > 2 else ""
-                deps.append(Dependency(f"{parts[0]}:{parts[1]}", version, source, ecosystem=MAVEN))
-            continue
-        if not isinstance(library, dict):
-            continue
-        module = library.get("module") or (
-            f"{library['group']}:{library['name']}"
-            if "group" in library and "name" in library
-            else ""
-        )
+        module, spec = _library(library)
         if module:
-            deps.append(
-                Dependency(module, version_of(library.get("version", "")), source, ecosystem=MAVEN)
-            )
+            version = _version(spec, data.get("versions", {}))
+            deps.append(Dependency(module, version, source, ecosystem=MAVEN))
     return deps
+
+
+def _library(library: object) -> tuple[str, object]:
+    """The module and the version of "group:name:1.2", or of a table that spells them out."""
+    if isinstance(library, str):
+        group, *rest = library.split(":")
+        return (f"{group}:{rest[0]}", rest[1] if len(rest) > 1 else "") if rest else ("", "")
+    if not isinstance(library, dict):
+        return "", ""
+    apart = f"{library['group']}:{library['name']}" if {"group", "name"} <= library.keys() else ""
+    return library.get("module") or apart, library.get("version", "")
+
+
+def _version(spec: object, versions: dict) -> str:
+    """The version that a text, { ref = "aws" } or { strictly = "1.2" } stands for."""
+    if isinstance(spec, str):
+        return spec
+    if not isinstance(spec, dict):
+        return ""
+    if "ref" in spec:
+        return _version(versions.get(spec["ref"], ""), versions)
+    return next((str(spec[k]) for k in ("strictly", "require", "prefer") if k in spec), "")
 
 
 def read_gradle_lockfile(path: Path, root: Path) -> list[Dependency]:
@@ -74,7 +70,7 @@ def read_gradle_lockfile(path: Path, root: Path) -> list[Dependency]:
     deps = []
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
-        if not line or line.startswith("#") or line.startswith("empty="):
+        if not line or line.startswith(("#", "empty=")):
             continue
         parts = line.split("=", 1)[0].split(":")
         if len(parts) == 3:

@@ -58,10 +58,14 @@ class LiteralFinder:
             return
         line, last = 1, 0
         quoted = _QUOTED_JS if language in ("JavaScript", "TypeScript") else _QUOTED
-        prose = spans(text) if language == "Python" else []  # comments and docstrings
+        prose = None  # a Python file's comments and docstrings, read once a model ID is found
         for match in quoted.finditer(text):
             found = self.split(match.group(2))
-            if found is None or (prose and inside(prose, match.start())):
+            if found is None:
+                continue
+            if prose is None:
+                prose = spans(text) if language == "Python" else []
+            if inside(prose, match.start()):
                 continue
             line += text.count("\n", last, match.start())
             last = match.start()

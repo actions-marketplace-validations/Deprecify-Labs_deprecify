@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 
 from deprecify.scanner.python.base import Base
-from deprecify.scanner.python.bindings import Namespace, Sdk, Text
+from deprecify.scanner.python.bindings import Binding, Namespace, Sdk, Text
 from deprecify.scanner.python.syntax import dotted
 
 
@@ -39,36 +39,37 @@ class Resolver(Base):
                     return Sdk(binding.modules[module], ".".join(parts))
         return None
 
+    def _bound(self, node: ast.Name | ast.Attribute) -> Binding:
+        """What a name, or an attribute written `self.name`, is bound to."""
+        if isinstance(node, ast.Name):
+            return self._lookup(node.id)
+        attrs = self._self_attrs(node.value.id) if isinstance(node.value, ast.Name) else None
+        return attrs.get(node.attr) if attrs is not None else None
+
     def _static_string(self, node: ast.AST | None) -> str | None:
         """Best-effort value of a string expression; a known prefix is enough for URLs."""
-        if isinstance(node, ast.Constant):
-            return node.value if isinstance(node.value, str) else None
-        if isinstance(node, ast.Name):
-            binding = self._lookup(node.id)
-            return binding.value if isinstance(binding, Text) else None
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-            attrs = self._self_attrs(node.value.id)
-            binding = attrs.get(node.attr) if attrs is not None else None
-            return binding.value if isinstance(binding, Text) else None
-        if isinstance(node, ast.JoinedStr):
-            text = ""
-            for value in node.values:
-                part = (
-                    self._static_string(value.value)
-                    if isinstance(value, ast.FormattedValue)
-                    else self._static_string(value)
-                )
-                if part is None:
-                    return text or None
-                text += part
-            return text
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-            left = self._static_string(node.left)
-            if left is None:
-                return None
-            return left + (self._static_string(node.right) or "")
-        if isinstance(node, ast.Call) and node.args:  # urljoin(BASE, "/v1/x")
-            name = dotted(node.func)
-            if name and name[-1] == "urljoin":
-                return self._static_string(node.args[0])
+        match node:
+            case ast.Constant(value=str(text)):
+                return text
+            case ast.Name() | ast.Attribute():
+                binding = self._bound(node)
+                return binding.value if isinstance(binding, Text) else None
+            case ast.JoinedStr():
+                return self._f_string(node)
+            case ast.BinOp(op=ast.Add()):
+                left = self._static_string(node.left)
+                return None if left is None else left + (self._static_string(node.right) or "")
+            case ast.Call(args=[base, *_]):  # urljoin(BASE, "/v1/x")
+                if (dotted(node.func) or [""])[-1] == "urljoin":
+                    return self._static_string(base)
         return None
+
+    def _f_string(self, node: ast.JoinedStr) -> str | None:
+        text = ""
+        for value in node.values:
+            inner = value.value if isinstance(value, ast.FormattedValue) else value
+            part = self._static_string(inner)
+            if part is None:
+                return text or None
+            text += part
+        return text

@@ -7,31 +7,27 @@ import json
 import tomllib
 from xml.etree.ElementTree import ParseError
 
+# The first that fits, so the order matters: an XML error is a syntax error too.
+REASONS: list[tuple[type[BaseException], str]] = [
+    (UnicodeDecodeError, "isn't UTF-8 text"),
+    (json.JSONDecodeError, "isn't valid JSON (line {0.lineno}: {0.msg})"),
+    (tomllib.TOMLDecodeError, "isn't valid TOML ({0})"),
+    (ParseError, "isn't valid XML ({0})"),
+    (configparser.Error, "isn't a valid settings file"),
+    (SyntaxError, "doesn't parse (line {0.lineno}: {0.msg})"),
+    (PermissionError, "no permission to read it"),
+    (FileNotFoundError, "a link to a file that isn't there, or removed during the scan"),
+    (IsADirectoryError, "a folder, not a file"),
+    (RecursionError, "nested too deeply to read"),
+    (AttributeError, "not the shape this kind of file has"),
+]
+
 
 def why(exc: BaseException) -> str:
     """The reason `exc` stopped a file being read, such as "isn't UTF-8 text"."""
-    if isinstance(exc, UnicodeDecodeError):
-        return "isn't UTF-8 text"
-    if isinstance(exc, json.JSONDecodeError):
-        return f"isn't valid JSON (line {exc.lineno}: {exc.msg})"
-    if isinstance(exc, tomllib.TOMLDecodeError):
-        return f"isn't valid TOML ({exc})"
-    if isinstance(exc, ParseError):
-        return f"isn't valid XML ({exc})"
-    if isinstance(exc, configparser.Error):
-        return "isn't a valid settings file"
-    if isinstance(exc, SyntaxError):
-        return f"doesn't parse (line {exc.lineno}: {exc.msg})"
-    if isinstance(exc, PermissionError):
-        return "no permission to read it"
-    if isinstance(exc, FileNotFoundError):
-        return "a link to a file that isn't there, or removed during the scan"
-    if isinstance(exc, IsADirectoryError):
-        return "a folder, not a file"
-    if isinstance(exc, RecursionError):
-        return "nested too deeply to read"
+    for kind, reason in REASONS:
+        if isinstance(exc, kind):
+            return reason.format(exc)
     if isinstance(exc, OSError):
         return exc.strerror or str(exc)
-    if isinstance(exc, AttributeError):
-        return "not the shape this kind of file has"
     return f"{exc.__class__.__name__}: {exc}"

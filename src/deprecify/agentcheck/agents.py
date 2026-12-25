@@ -35,6 +35,8 @@ def brief(task: Task, suite: Suite) -> str:
 
 
 class Agent(Protocol):
+    """What `agent_check` asks for a program: Claude, or answers saved earlier."""
+
     name: str
 
     def solve(self, task: Task, suite: Suite, docs: Docs) -> Attempt: ...

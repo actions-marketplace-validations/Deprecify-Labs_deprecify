@@ -1,74 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
 <title>$title</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id=%22t%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22#4a76ff%22%2F%3E%3Cstop offset=%22.55%22 stop-color=%22#2b59ff%22%2F%3E%3Cstop offset=%221%22 stop-color=%22#1d44dc%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214.5%22 fill=%22url%28#t%29%22%2F%3E%3Cpath d=%22M14 10h15a22 22 0 0 1 0 44H14z M24.5 21h4.5a11 11 0 0 1 10.247 15H24.5z%22 fill=%22#fff%22 fill-rule=%22evenodd%22%2F%3E%3CclipPath id=%22k%22%3E%3Cpath d=%22M24.5 21h4.5a11 11 0 0 1 10.247 15H24.5z%22%2F%3E%3C%2FclipPath%3E%3Ccircle clip-path=%22url%28#k%29%22 cx=%2232%22 cy=%2236%22 r=%226.8%22 fill=%22#ff8a45%22 transform=%22translate%280 -0.0%29%22%2F%3E%3C%2Fsvg%3E">
 <style>
-  :root {
-    --bg: #ffffff; --panel: #f6f7f9; --text: #1b1f24; --muted: #5b636e; --line: #dfe3e8;
-    --link: #0b5cad; --code: #eef1f5;
-    --overdue: #b42318; --d30: #b54708; --d90: #8a6d00; --later: #1d5fbf; --nodate: #5b636e;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f1216; --panel: #171b21; --text: #e6e9ee; --muted: #9aa3ae; --line: #2a3039;
-      --link: #7cb7ff; --code: #1f252d;
-      --overdue: #ff8a80; --d30: #ffb46b; --d90: #f2d264; --later: #8fbaff; --nodate: #9aa3ae;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 56px; }
-  .brand { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; font-weight: 700; font-size: 15px; }
-  header h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
-  header p { margin: 0; color: var(--muted); }
-  a { color: var(--link); }
-  code, .mono { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
-  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .tile b { display: block; font-size: 28px; line-height: 1.1; }
-  .tile span { color: var(--muted); font-size: 13px; }
-  .tile.overdue b { color: var(--overdue); } .tile.d30 b { color: var(--d30); }
-  .tile.d90 b { color: var(--d90); } .tile.later b { color: var(--later); }
-  .tile.nodate b { color: var(--nodate); }
-  h2 { font-size: 18px; margin: 32px 0 12px; }
-  details { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
-  details > summary { cursor: pointer; padding: 12px 16px; list-style: none; }
-  details > summary::-webkit-details-marker { display: none; }
-  details[open] > summary { border-bottom: 1px solid var(--line); }
-  .title { font-weight: 600; }
-  .meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .badge {
-    display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px;
-    padding: 1px 9px; margin-right: 8px; border: 1px solid currentColor;
-  }
-  .badge.overdue { color: var(--overdue); } .badge.d30 { color: var(--d30); }
-  .badge.d90 { color: var(--d90); } .badge.later { color: var(--later); }
-  .badge.nodate { color: var(--nodate); }
-  .body { padding: 12px 16px 16px; }
-  .body p { margin: 0 0 8px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; }
-  td code { background: var(--code); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
-  .empty { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
-  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
-  @media print { details { break-inside: avoid; } details > summary { list-style: none; } }
+$theme
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.55 var(--text); -webkit-font-smoothing: antialiased; }
+header { position: relative; overflow: hidden; background: var(--sky); color: #e3eaff; }
+header > div { position: relative; max-width: 1080px; margin: 0 auto; padding: 22px 20px 34px; }
+header::after { content: ""; position: absolute; right: max(36px, calc(50% - 500px)); bottom: -46px; width: 118px; height: 118px; border-radius: 50%; background: var(--sun); box-shadow: var(--glow); }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 56px; }
+.brand { display: flex; gap: 9px; align-items: center; margin-bottom: 20px; color: #fff; font: 640 17px var(--display); }
+h1, h2 { font-family: var(--display); font-weight: 620; letter-spacing: -0.015em; }
+h1 { margin: 0 0 4px; color: #fff; font-size: 27px; }
+header p { max-width: 760px; margin: 0; padding-right: 130px; overflow-wrap: anywhere; }
+h2 { margin: 28px 0 12px; font-size: 18px; }
+a { color: var(--brand); overflow-wrap: anywhere; }
+code, .mono { font: 13px/1.5 var(--mono); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 24px; }
+.tile, details, .empty { background: var(--card); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--lift); }
+.tile { padding: 14px 16px; }
+.tile b { display: block; font: 640 29px/1.15 var(--display); }
+.tile span, .meta, th, footer { color: var(--muted); font-size: 14px; }
+.tile span::before, .badge::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px;
+  border-radius: 50%; background: var(--low);
+}
+.overdue::before, .d30::before, .overdue span::before, .d30 span::before { border-radius: 1.5px; rotate: 45deg; background: var(--critical) !important; }
+.d90::before, .d90 span::before { background: var(--high) !important; }
+.later::before, .later span::before { background: none !important; border: 2.5px solid var(--medium); }
+.nodate::before, .nodate span::before { background: none !important; border: 1.5px solid var(--low); }
+.tile::before { display: none; }
+details { margin: 10px 0; overflow: hidden; }
+summary { padding: 12px 16px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+.title { font-weight: 600; }
+.meta { margin-top: 2px; }
+.badge { margin-right: 12px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.body { padding: 12px 16px 16px; }
+.body p { margin: 0 0 8px; }
+table { width: 100%; margin-top: 8px; border-collapse: collapse; }
+th, td { padding: 7px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 500; }
+td code, td.mono { overflow-wrap: anywhere; }
+.empty { padding: 24px; }
+footer { margin-top: 40px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media print { details { break-inside: avoid; } header { print-color-adjust: exact; } }
 </style>
 </head>
 <body>
-<main>
 <header>
+<div>
   <div class="brand"><svg width="26" height="26" aria-hidden="true" viewBox="0 0 64 64"><defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a76ff"/><stop offset=".55" stop-color="#2b59ff"/><stop offset="1" stop-color="#1d44dc"/></linearGradient></defs><rect width="64" height="64" rx="14.5" fill="url(#t)"/><path d="M14 10h15a22 22 0 0 1 0 44H14z M24.5 21h4.5a11 11 0 0 1 10.247 15H24.5z" fill="#fff" fill-rule="evenodd"/><clipPath id="k"><path d="M24.5 21h4.5a11 11 0 0 1 10.247 15H24.5z"/></clipPath><circle clip-path="url(#k)" cx="32" cy="36" r="6.8" fill="#ff8a45" transform="translate(0 -0.0)"/></svg><span>Deprecify</span></div>
   <h1>$title</h1>
   <p>$subtitle</p>
+</div>
 </header>
+<main>
 $body
 <footer>Generated by Deprecify $version. Every deprecation links to the provider's own announcement.</footer>
 </main>

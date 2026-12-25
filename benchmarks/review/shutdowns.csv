@@ -1,0 +1,41 @@
+repo,entry,file,line,kind,symbol,code,verdict,note,still reported
+pydantic/pydantic-ai,gemini-2026-12-01-gemini-2-5-pro,tests/profiles/test_google.py,361,literal,gemini-2.5-flash,"('gemini-2.5-flash', None),",real,,yes
+pydantic/pydantic-ai,anthropic-claude-sonnet-4-5,tests/models/test_model_names.py,401,literal,claude-sonnet-4-5-20250929,"'claude-sonnet-4-5-20250929',",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/models/test_openai_responses.py,12629,literal,gpt-5,"model_id='openai:gpt-5',",real,,yes
+danny-avila/LibreChat,openai-models-2026-03-26,packages/api/src/endpoints/models.spec.ts,1047,literal,gpt-4-0314,"{ id: 'gpt-4-0314' },",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,packages/data-schemas/src/app/resolution.spec.ts,1921,literal,gpt-4o,"const agent = { enabled: true, id: 5, provider: 'openAI', model: 'gpt-4o' };",real,,yes
+pydantic/pydantic-ai,openai-models-2027-01-14,tests/models/test_openai_responses.py,16005,literal,gpt-4.1-mini,"model_id='openai:gpt-4.1-mini',",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/test_unreadable_tool_files.py,488,literal,gpt-5,"'gpt-5',",real,,yes
+openai/openai-agents-python,openai-models-2026-10-23,tests/models/test_kwargs_functionality.py,261,literal,gpt-4,"model = OpenAIChatCompletionsModel(model=""gpt-4"", openai_client=mock_client)  # type: ignore",real,,yes
+danny-avila/LibreChat,openai-models-2026-10-23,api/server/routes/files/files.agents.test.js,226,literal,gpt-4,"model: 'gpt-4',",real,,yes
+pydantic/pydantic-ai,gemini-2026-12-01-gemini-2-5-pro,tests/models/test_stream_terminal_event.py,174,literal,gemini-2.5-flash,"'modelVersion': 'gemini-2.5-flash',",real,,yes
+danny-avila/LibreChat,openai-models-2026-03-26,packages/data-schemas/src/methods/tx.spec.ts,679,literal,gpt-4-0125-preview,"expect(getMultiplier({ tokenType: 'completion', model: 'gpt-4-0125-preview' })).toBe(",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/models/test_openai_responses.py,11695,literal,gpt-5-2025-08-07,"model_name='gpt-5-2025-08-07',",real,,yes
+pydantic/pydantic-ai,anthropic-claude-sonnet-4-5,tests/pax/test_cache_notices.py,515,literal,claude-sonnet-4-5,"model_name='claude-sonnet-4-5',",real,,yes
+awsdocs/aws-doc-sdk-examples,aws-sdk-java-v1-end-of-support,java/example_code/s3/src/main/java/aws/example/s3/EnableNotificationOnABucket.java,38,call,new com.amazonaws.services.s3.model.QueueConfiguration,"new QueueConfiguration(sqsQueueARN, EnumSet.of(S3Event.ObjectCreated)));",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/pax/test_model_chains.py,253,literal,gpt-5,"assert pick_member(context, ['openai:gpt-5'], TERMINAL) == 'openai@*:gpt-5'",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,api/server/controllers/agents/__tests__/request.resumeMetadata.spec.js,3365,literal,gpt-4.1,"endpointOption: { endpoint: 'agents', modelOptions: { model: 'gpt-4.1' } },",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,packages/api/src/admin/config.store.spec.ts,430,literal,gpt-4.1,"endpoints: { azureOpenAI: { titleModel: 'gpt-4.1' } },",real,Azure OpenAI context: Azure's own retirement dates apply,yes
+mem0ai/mem0,openai-models-2027-04-01,mem0/configs/llms/azure.py,47,literal,gpt-5.4-nano-2026-03-17,"""gpt-5.4-nano-2026-03-17""), or False to force standard params.",mention,model ID inside a docstring (Azure OpenAI settings),no
+danny-avila/LibreChat,openai-models-2026-10-23,packages/api/src/stream/__tests__/collectedUsage.spec.ts,132,literal,gpt-4,"{ input_tokens: 100, output_tokens: 50, model: 'gpt-4' },",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,packages/chat/src/react/chat/__tests__/reasoning.spec.ts,139,literal,gpt-4o,"queryClient.setQueryData([QueryKeys.agent, 'agent-1'], { ...gpt5, model: 'gpt-4o' });",real,,yes
+danny-avila/LibreChat,openai-models-2026-10-23,api/server/controllers/agents/v1.spec.js,1760,literal,gpt-4,"model: 'gpt-4',",real,,yes
+567-labs/instructor,openai-models-2026-10-23,tests/llm/test_writer/evals/test_classification_enums.py,95,literal,gpt-4,"(Mode.JSON, ""gpt-4""),",real,,yes
+openai/openai-agents-python,openai-models-2026-10-23,tests/test_logprobs.py,47,literal,gpt-4,"model = OpenAIResponsesModel(model=""gpt-4"", openai_client=client)  # type: ignore",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,packages/data-schemas/src/app/resolution.spec.ts,3008,literal,gpt-4o,"{ endpoints: { azureOpenAI: { modelGroupMap: { 'gpt-4o': { group: 'nowhere' } } } } },",real,Azure OpenAI context: Azure's own retirement dates apply,yes
+pydantic/pydantic-ai,gemini-2026-12-01-gemini-2-5-pro,scripts/verify_vertex_gcs_tool_result.py,86,literal,gemini-2.5-flash,"model='gemini-2.5-flash',",real,,yes
+pydantic/pydantic-ai,openai-models-2027-01-14,tests/models/test_openai_responses.py,19022,literal,gpt-4o,"model_id='openai:gpt-4o',",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/test_typed_tool_payload_roundtrip.py,222,literal,gpt-5,"model = FunctionModel(model_function, profile=openai_model_profile('gpt-5'))",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/pax/test_model_menu.py,156,literal,gpt-5,"assert store.model_settings('openai:gpt-5') == {'max_tokens': 10, 'thinking': 'high'}",real,,yes
+pydantic/pydantic-ai,gemini-2026-12-01-gemini-2-5-pro,tests/models/test_google.py,589,literal,gemini-2.5-pro,"model = GoogleModel('gemini-2.5-pro', provider=google_provider)",real,,yes
+pydantic/pydantic-ai,mistral-2026-07-31-open-mistral-nemo-2407,tests/models/test_mistral.py,4067,literal,magistral-medium-2509,"m = MistralModel('magistral-medium-2509', provider=MistralProvider(mistral_client=cast(Mistral, mock_client)))",real,,yes
+pydantic/pydantic-ai,anthropic-claude-sonnet-4-5,tests/models/anthropic/test_web_tools.py,1343,literal,claude-sonnet-4-5,"m = AnthropicModel('claude-sonnet-4-5', provider=AnthropicProvider(api_key=anthropic_api_key))",real,,yes
+pydantic/pydantic-ai,openai-models-2027-04-01,tests/models/test_model_names.py,321,literal,gpt-5.4-nano-2026-03-17,"'gpt-5.4-nano-2026-03-17',",real,,yes
+openai/openai-agents-python,openai-models-2026-10-23,tests/models/test_openai_chatcompletions.py,1475,literal,gpt-4,"model = OpenAIProvider(use_responses=False).get_model(""gpt-4"")",real,,yes
+danny-avila/LibreChat,openai-models-2026-10-23,packages/data-schemas/src/methods/agent.spec.ts,7225,literal,gpt-4,"model: 'gpt-4',",real,,yes
+openai/openai-agents-python,openai-models-2027-01-20,tests/realtime/test_session.py,2947,literal,gpt-4o-realtime,"""model_name"": ""gpt-4o-realtime"",",real,,yes
+pydantic/pydantic-ai,openai-models-2026-10-23,tests/models/test_model_names.py,278,literal,gpt-4.1-nano-2025-04-14,"'gpt-4.1-nano-2025-04-14',",real,,yes
+pydantic/pydantic-ai,openai-models-2027-01-14,tests/models/test_openai_responses.py,21205,literal,gpt-4o,"model = OpenAIResponsesModel('gpt-4o', provider=OpenAIProvider(openai_client=mock_client))",real,,yes
+danny-avila/LibreChat,openai-models-2027-01-14,api/server/controllers/agents/__tests__/request.resumeMetadata.spec.js,1278,literal,gpt-4.1,"endpointOption: { endpoint: 'agents', modelOptions: { model: 'gpt-4.1' } },",real,,yes
+pydantic/pydantic-ai,openai-models-2026-12-11,tests/pax/test_prompt_overrides.py,1107,literal,gpt-5,"session_model='openai:gpt-5',",real,,yes
+pydantic/pydantic-ai,openai-models-2026-05-07,tests/realtime/test_azure.py,134,literal,gpt-4o-realtime-preview,"('gpt-4o-realtime-preview', True, 'error'),",real,Azure OpenAI context: Azure's own retirement dates apply,yes

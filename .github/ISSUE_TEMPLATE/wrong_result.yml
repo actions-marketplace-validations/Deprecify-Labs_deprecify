@@ -1,0 +1,48 @@
+name: 🎯 A wrong or missing result
+description: Deprecify reported something that isn't a problem, or missed one that is
+labels: [wrong-result]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a real secret key, even a part of it.** For a weakness that others could use
+        today, in Deprecify or in anybody's project, please use *Report a vulnerability* in the
+        Security tab instead.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - An API shutdown or an SDK version
+        - A security problem in a package
+        - A secret key, a database query, a certificate check or a workflow
+        - A licence
+        - An old or unused package
+        - Will it break? (comparing two versions)
+        - Fix it, or a recipe
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did it say, and what is right?
+      description: Copy the problem's title, or the output of `deprecify audit`.
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: The smallest code or manifest that shows it
+      description: Made-up names and keys are fine.
+      render: text
+  - type: input
+    id: source
+    attributes:
+      label: A page that shows what is right (optional)
+      description: Such as the provider's notice, the package's page or its licence file.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `deprecify --version`

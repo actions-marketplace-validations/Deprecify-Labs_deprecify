@@ -5,11 +5,7 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.javascript.calls import Calls
-from deprecify.scanner.javascript.syntax import (
-    node_text,
-    property_name,
-    unwrap_up,
-)
+from deprecify.scanner.javascript.syntax import node_text, property_name, unwrap_up
 
 
 class Visitor(Calls):

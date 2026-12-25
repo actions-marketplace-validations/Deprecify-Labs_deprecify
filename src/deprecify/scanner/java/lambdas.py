@@ -5,10 +5,7 @@ from __future__ import annotations
 from tree_sitter import Node
 
 from deprecify.scanner.java.bindings import Scope, Sdk
-from deprecify.scanner.java.containers import (
-    COMPARATORS,
-    ELEMENT_LAMBDAS,
-)
+from deprecify.scanner.java.containers import COMPARATORS, ELEMENT_LAMBDAS
 from deprecify.scanner.java.declarations import Declarations
 from deprecify.scanner.java.syntax import named, node_text
 

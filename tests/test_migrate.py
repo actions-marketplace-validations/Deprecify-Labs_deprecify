@@ -158,9 +158,9 @@ def test_a_name_that_starts_as_none_still_holds_a_response(tmp_path):
     assert "result.choices += r.choices" in after
     # many(2) returns a response, which this recipe can't follow: it says so instead
     assert [(n.line, n.message.split(" reads")[0]) for n in report.notes] == [
-        (16, "many(2)['choices']")
+        (18, "many(2)['choices']")
     ]
-    assert after.splitlines()[15] == "    return [c['text'] for c in many(2)['choices']]"
+    assert after.splitlines()[17] == "    return [c['text'] for c in many(2)['choices']]"
 
 
 def test_instructor_patching_moves_to_the_client(tmp_path):

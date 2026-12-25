@@ -1,16 +1,16 @@
-"""The website's numbers and timeline come from the code, not from memory."""
+"""The website's numbers, dates and pictures come from the code, not from memory."""
 
-import importlib.util
 import re
 from pathlib import Path
 
+import pytest
+
+from deprecify.cli import app
 from deprecify.deprecations import load
 from deprecify.migrate import RECIPES
+from tools import website_data
 
 ROOT = Path(__file__).parent.parent
-spec = importlib.util.spec_from_file_location("website_data", ROOT / "tools" / "website_data.py")
-website_data = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(website_data)
 
 
 def test_the_timeline_matches_the_knowledge_base():
@@ -29,27 +29,31 @@ def test_the_numbers_on_the_site_are_the_real_ones():
     assert shown["recipes"] == len(RECIPES)
 
 
-def test_the_calls_on_the_tower_are_in_the_knowledge_base():
-    """Each block that changes has a date, and it is one the knowledge base gives."""
-    blocks = (ROOT / "website" / "src" / "three" / "blocks.ts").read_text(encoding="utf-8")
-    dates = re.findall(r"date: '([\d-]+)'", blocks)
-    known = {entry.sunset.isoformat() for entry in load().entries if entry.sunset}
-    assert len(dates) == 6 and set(dates) <= known
+def test_every_command_in_the_docs_exists():
+    docs = (ROOT / "website/src/pages/Docs.tsx").read_text(encoding="utf-8")
+    shown = set(re.findall(r"^        \['([a-z-]+)', '", docs, re.M))
+    shown |= set(re.findall(r"\], \['([a-z-]+)', '", docs))
+    commands = {one.name or one.callback.__name__ for one in app.registered_commands}
+    commands |= {group.name for group in app.registered_groups}
+    assert shown == commands
 
 
-def test_the_before_and_after_code_is_from_the_recipes_fixtures():
-    source = (ROOT / "website" / "src" / "content" / "recipes.ts").read_text(encoding="utf-8")
-    demos = re.findall(r"fixture: '([^']+)',\n    lines: \[\n(.*?)\n    \],", source, re.S)
-    assert len(demos) == 6
-    for fixture, body in demos:
-        text = {
-            side: "\n".join(
-                path.read_text(encoding="utf-8")
-                for path in (ROOT / "tests" / "recipes" / fixture / side).rglob("*")
-                if path.is_file()
-            )
-            for side in ("before", "after")
-        }
-        for before, after in re.findall(r"^      \['(.*?)', (?:null|'(.*)')\],$", body, re.M):
-            assert before.strip() in text["before"], before
-            assert (after or before).strip() in text["after"], after or before
+PICTURE = re.compile(r"website/public/shots/([a-z]+)\.webp")
+SHOT = re.compile(r"<Shot (?:key=\S+ )?name=(?:\"([a-z]+)\"|\{)")
+
+
+def test_every_picture_is_used_and_the_website_has_each_for_a_phone_too():
+    pages = [p.read_text(encoding="utf-8") for p in (ROOT / "website/src/pages").glob("*.tsx")]
+    named = {name for page in pages for name in SHOT.findall(page) if name}
+    home = (ROOT / "website/src/pages/Home.tsx").read_text(encoding="utf-8")
+    named |= set(re.findall(r"^  \['([a-z]+)', '", home, re.M))  # the two lists
+    there = {path.stem for path in (ROOT / "website/public/shots").glob("*.webp")}
+    pages = (ROOT / "README.md", ROOT / "docs/GUIDE.md")
+    more = {name for page in pages for name in PICTURE.findall(page.read_text(encoding="utf-8"))}
+    assert len(named) == 14 and there == named | {f"{name}-phone" for name in named} | more
+
+
+@pytest.mark.parametrize("folder", ["docs/images", "website/public/shots"])
+def test_pictures_are_small_enough_for_the_repository(folder):
+    for path in (ROOT / folder).iterdir():
+        assert path.stat().st_size < 1_000_000, path.name

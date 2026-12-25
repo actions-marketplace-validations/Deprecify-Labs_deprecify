@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from deprecify.migrate import migrate
+from deprecify.migrate.recipes.aws_s3 import together
 
 FIXTURES = Path(__file__).parent / "recipes" / "aws-java-sdk-s3-v2"
 HEAD = (
@@ -70,6 +71,46 @@ def test_what_keeps_a_file_on_1x(tmp_path, body, imports, why):
     assert after is None  # never half migrated
     assert any(why in note and "no rewrite here yet" in note for note in notes)
     assert any("stays on 1.x as a whole" in note for note in notes)
+
+
+HANDLER = """package app;
+
+import com.amazonaws.services.s3.model.AmazonS3Exception;
+
+class Handler {
+    int f(AmazonS3Exception e) { return e.getStatusCode(); }
+}
+"""
+STAYS = "    AmazonS3 s = AmazonS3ClientBuilder.standard().withClientConfiguration(c).build();\n"
+MOVES = "    AmazonS3 s = AmazonS3ClientBuilder.defaultClient();\n"
+
+
+@pytest.mark.parametrize(("method", "shares"), [
+    ("public List<Bucket> all() {", True), ("void show(Bucket one, int n) {", True),
+    ("public AmazonS3 client() {", True), ("private List<Bucket> all() {", False),
+    ("void f() { try { g(); } catch (Bucket e) {", False),
+    ("void f() { for (Bucket b : x) {", False),
+    ("public String name(String key) throws IOException {", False),
+])  # fmt: skip
+def test_which_files_share_the_sdks_types(method, shares):
+    imports = "import com.amazonaws.services.s3.model.Bucket;\n"
+    assert together._shares(f"{HEAD}{imports}class A {{\n    {method} }}\n}}\n") is shares
+
+
+@pytest.mark.parametrize(("client", "moves"), [(STAYS, False), (MOVES, True)])
+def test_a_file_that_catches_errors_moves_only_with_its_client(tmp_path, client, moves):
+    """With the client on 1.x elsewhere, catching 2.x exceptions compiles and misses them all."""
+    (tmp_path / "Handler.java").write_text(HANDLER, encoding="utf-8")
+    (tmp_path / "B.java").write_text(
+        HEAD + "\nclass B {\n" + MOVES + "}\n", encoding="utf-8"
+    )  # makes its own client, so it can move by itself
+    _run(tmp_path, client)
+    report = migrate(tmp_path, ["aws-java-sdk-s3-v2"])
+    changed = [change.file for change in report.changes]
+    assert "B.java" in changed and ("Handler.java" in changed) is moves
+    said = [n.message for n in report.notes if n.file == "Handler.java"]
+    assert moves or said == ["Not changed: src/main/java/app/A.java stays on 1.x, and this "
+                                "file works with what's there. Move them together"]  # fmt: skip
 
 
 @pytest.mark.skipif(

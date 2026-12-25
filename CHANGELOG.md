@@ -1,103 +1,94 @@
 # Changelog
 
-All notable changes to Deprecify. Versions follow [Semantic Versioning](https://semver.org/).
-From 1.0.0, what scripts and workflows rely on stays stable until 2.0: the
-[guide](docs/GUIDE.md#what-10-promises) says exactly what that covers.
+The highlights of each version. Every release has its own notes, with the pull requests in it, on
+[GitHub Releases](https://github.com/Deprecify-Labs/deprecify/releases). Versions follow
+[Semantic Versioning](https://semver.org/): what scripts and workflows rely on stays the same until 3.0, and
+the [guide](docs/GUIDE.md#what-20-promises) says exactly what that covers.
 
-From 0.9.1, every merge to `main` that changes the package is released automatically, and
-each release's notes are on the [GitHub Releases](https://github.com/Deprecify-Labs/deprecify/releases)
-page. This file keeps the highlights.
+## 2.0.0
 
-## 1.0.0
+Version 1 found API shutdowns. Version 2 audits your whole project: shutdowns, unsafe packages, licences, old
+and unused packages, and risky lines in your own code. Everything is in one dashboard on your own computer,
+with **Fix it** beside each problem. It is free, there is no account, and your code never leaves your machine.
 
-Deprecify is stable. Nothing that worked in 0.10.0 changes; this release makes promises about it.
+**Coming from version 1?** Nothing that 1.0 promised has changed, so your scripts and workflows keep working:
+[what is different](docs/GUIDE.md#coming-from-version-1).
 
-- **What 1.0 promises:** commands, options, exit codes, JSON and SARIF fields, the Action's
-  inputs and outputs, and the `--kb` format stay compatible until 2.0. AI fixes,
-  `agent-check --agent claude`, migration kits, `--mock` and the MCP server stay experimental.
-  See [the guide](docs/GUIDE.md#what-10-promises).
-- **Easier to install:** the README, the guide and the website say how to get pipx on macOS,
-  Linux and Windows, or how to run it with `uvx` and nothing installed, and why plain `pip`
-  usually fails outside a virtual environment.
-- `python -m deprecify` works, for when the `deprecify` command isn't on PATH.
-- PyPI now describes it as it is: "Catch API changes before they break your app."
-- The GitHub Action examples pin `@v1.0.0`.
-- CI runs one job per system (6 instead of 20), so a shortage of macOS runners can't hold up a
-  change.
+### The dashboard
 
-## 0.10.0
+- **New, and part of every install** (`deprecify ui`): a health score out of 100, every problem in one list
+  with the code beside it, and search with ⌘K. Light and night colours.
+- **Fix it**: one click makes the change on a copy of your last commit, updates the lockfile, runs your tests
+  before and after in a container, and shows every file in red and green. Save it to a new branch and copy the
+  pull request's title and description. Your own files and branch aren't touched.
+- **Will it break?** compares two versions of a package and names the lines of your code that use something the
+  new one no longer has. The packages are read, never run.
+- **Every package in one chart**: your app in the middle, the packages you chose, and what they bring in,
+  coloured by health or by licence. Also as a graph and a list.
+- **Code map**: every file as a box, coloured by its worst problem.
+- **Fix plan** says what to fix first, with your score after each step. **History** shows how the score moved,
+  and what is new, gone or more serious.
+- **Ignore a problem** for a while or until it changes, with a reason. It is saved in `deprecify.toml`, in your
+  repository, so your team shares it.
+- **Share** the whole dashboard as one HTML file that loads nothing from the web, without code in it unless you
+  choose that.
 
-### Fresher data
-- 153 deprecations from 19 providers, 330 model IDs. Google moved three Gemini TTS models'
-  shutdown from 18 December 2026 to 30 January 2027 (0.9.3 still says 18 December); Cohere
-  `parse-v5.0` (15 February 2027) and `gemini-embedding-001` (14 May 2028) are new.
-- `check` says how old its data is ("data from …"), and suggests upgrading after 30 days. The MCP
-  server's answers say it too.
-- The watcher that proposes new entries runs daily, reads every provider's page again (0 left
-  unreadable, from 6), drafts the entry with its source sentence, and opens an issue when a page
-  can't be read.
+### What it finds
 
-### Windows and macOS
-- Tested on Linux, macOS and Windows, with Python 3.12 and 3.14, and installed there with pip,
-  pipx and uv, on every change.
-- Fixed for Windows: text is read and written as UTF-8 everywhere, paths are shown with `/`,
-  CRLF files keep their line endings when fixed, and `--sandbox local` explains that it needs `sh`.
+- **Security problems** in your packages, checked on your computer against a list that is downloaded once a
+  day: how serious each is, the version that fixes it, which files import the package, what brings it in, and
+  whether the upgrade breaks something we know of. Harmful packages are always critical. The download says
+  nothing about you or your code, and Settings can turn it off.
+- **Your own code**: secret keys written in a file (never shown in full), database queries built from what a
+  user sends, certificate checks that are switched off, and GitHub workflows that strangers can use or that run
+  code which can change. Each check was right at least 95 times in 100 on public code.
+- **Licences**: what each one lets you do and asks of you, for the way your app is used, with your own rules in
+  `deprecify.toml`. `deprecify notices` writes the notices file to ship with an app.
+- **Old and unused packages**, and versions of Python, Node.js and Java that get no more security updates.
 
-### Safer migrations
-- `migrate --apply` writes all of the changes or none. A file edited since it was read stops the
-  whole write; a failed write, or Ctrl+C, puts back what was written. It never writes through a
-  symbolic link.
-- `check`, `migrate` and the dashboard name files and folders they couldn't read, with a plain
-  reason, instead of saying nothing was found. An empty folder is "No code here to check".
-- A model ID in a Python comment or docstring ("e.g. gpt-4o") is no longer reported: it
-  describes the model rather than using it.
+### In the terminal, in CI and in your editor
 
-### Docs and website
-- A shorter README with real output and pictures; the detail moved to `docs/GUIDE.md`,
-  `docs/ARCHITECTURE.md` and `docs/LIMITATIONS.md`, which also lists what is experimental.
-- The website's Explore page: twelve open-source AI projects checked, line by line. The Pricing
-  page is gone: nothing is for sale.
-- A new icon, the Sunset D.
+- **`deprecify audit`**: everything the dashboard finds, as text, JSON, SARIF, Markdown or HTML, with
+  `--fail-on` for CI. `--since` compares with an earlier report and counts only what is new.
+- **GitHub Action**: `audit: true` checks everything, on every pull request and every morning, with one comment
+  that says what is new and what is fixed. Off unless you ask for it.
+- **AI assistants** can ask for the whole audit (`audit_repository`), and about a package before they add it
+  (`check_package`): whether it exists, is harmful, is unsafe, and its licence.
+- **The Docker image** keeps the history in `/data`.
 
-## 0.9.0 (public beta)
+### Better fixes
 
-The first release on PyPI. Everything below runs on your own machine or in your own CI; nothing
-is sent to Deprecify.
+- When a provider names several new models for a retired one, you choose.
+- An app without a build system can be tested: only what it needs is installed, as uv does it. Before,
+  `migrate --verify` stopped when such an app had two folders of code.
+- A test run says *Not tested* when it can't reach the change: Python tests for an npm package, or a package
+  that wasn't there while the tests ran.
+- The openai 0.x to 1.x recipe writes a client that also starts without an API key, as 0.x did. The newest
+  openai versions refuse an empty one.
+- `migrate` finds requirements with a dash in the name, such as `slack-sdk`, however they are spelled. In the
+  AWS SDK for Java recipe, files that share a client move together or not at all. A file that isn't UTF-8 text
+  is left alone.
+- `migrate --format markdown` says why again when it replaces a model, and names only what it changed.
 
-### Find and check
-- `deprecify scan`: the API SDK calls and raw HTTP calls in Python, JavaScript/TypeScript and
-  Java code, for 108 providers, with the versions declared in 16 manifest and lockfile formats.
-- `deprecify check`: 151 sourced deprecations from 19 providers, including 328 retired AI model
-  IDs, grouped by deadline. Says whether your pinned version breaks now or on upgrade. Text,
-  JSON, Markdown, SARIF and HTML output; `--fail-on` for CI.
-- `deprecify diff OLD NEW`: breaking changes and deprecations between two OpenAPI specs, and
-  with `--code`, the lines of your code each change reaches.
+### The website and the documents
 
-### Fix and verify
-- `deprecify migrate`: 8 tested recipes (`model-ids`, `openai-python-v1`, `openai-node-v4`,
-  `langchain-classic`, `pinecone-v3-client`, `slack-files-upload-v2`,
-  `huggingface-repo-settings`, `aws-java-sdk-s3-v2`). A diff by default; `--apply` writes it.
-- `--verify`: your tests before and after, in Docker with no network. Each change is labelled
-  verified, needs review or breaks tests; changes that break tests are never written.
-- `--allow-llm`: optional AI fixes with your own Anthropic key and spending caps, kept only when
-  your tests pass and ran them.
+- **A new website** in the same look: the [whole dashboard on an example](https://deprecify.pages.dev/try) with
+  nothing to install, [twelve open-source projects](https://deprecify.pages.dev/explore) checked every week, and
+  the [whole guide](https://deprecify.pages.dev/docs/guide) with pictures.
+- [How accurate it is](benchmarks/RESULTS.md), counted again on 57 open-source projects, with every answer that
+  was read by hand.
 
-### Where it runs
-- A local dashboard (`deprecify ui`, the `ui` extra), on 127.0.0.1 only.
-- A GitHub Action: code-scanning alerts and a pull request comment, or one migration pull request
-  per recipe. It never merges anything.
-- An MCP server for AI coding assistants (`deprecify mcp`, the `mcp` extra) and
-  `deprecify assistants` to set it up.
+## Version 1
 
-### For API providers
-- `deprecify agent-check`: whether AI agents can integrate an API from its docs, scored against
-  a mock of the API in Docker.
-- Migration kits (prototype): `deprecify kit init|check|action`, and `--kit` on `check` and
-  `migrate`.
+- **[1.0.0](https://github.com/Deprecify-Labs/deprecify/releases/tag/v1.0.0)** (19 December 2026): stable.
+  Commands, options, exit codes, JSON and SARIF fields and the Action's inputs keep working. Easier to install
+  on every system, and `python -m deprecify`.
 
-### Not verified yet
-- The AI features (`--allow-llm`, `agent-check --agent claude`) are tested with a fake model and
-  recorded runs only; no run against Anthropic's API has been made yet.
-- Continuous integration runs on Linux only. macOS has been tested by hand; Windows has not.
-- MCP setup is tested in Claude Code only, not yet in Codex, Cursor or Antigravity.
-- Migration kits fix renames only.
+## Before version 1
+
+- **[0.10.0](https://github.com/Deprecify-Labs/deprecify/releases/tag/v0.10.0)** (18 December 2026): 153
+  deprecations from 19 providers, read again every day. Tested on Linux, macOS and Windows. `migrate --apply`
+  writes all of the changes or none.
+- **[0.9.0](https://github.com/Deprecify-Labs/deprecify/releases/tag/v0.9.0)** (16 December 2026): the first
+  version on PyPI, with `scan`, `check`, `diff`, eight tested recipes in `migrate`, a first dashboard, the GitHub
+  Action, the MCP server, `agent-check` and migration kits.

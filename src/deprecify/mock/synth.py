@@ -31,35 +31,45 @@ def resolve(node, document: dict):
     return node
 
 
+def _given(schema: dict) -> list:
+    """The example that the schema gives itself, in a list. Empty when it gives none."""
+    for key in ("example", "default", "const"):
+        if key in schema:
+            return [schema[key]]
+    several = (schema.get(key) for key in ("examples", "enum"))
+    return next((some[:1] for some in several if isinstance(some, list) and some), [])
+
+
 def example(schema, document: dict, depth: int = 0):
     schema = resolve(schema, document)
     if not isinstance(schema, dict) or depth > DEPTH:
         return None
-    for key in ("example", "default", "const"):
-        if key in schema:
-            return schema[key]
-    if isinstance(schema.get("examples"), list) and schema["examples"]:
-        return schema["examples"][0]
-    if isinstance(schema.get("enum"), list) and schema["enum"]:
-        return schema["enum"][0]
+    if given := _given(schema):
+        return given[0]
+
+    def inner(part):
+        return example(part, document, depth + 1)
+
     if "allOf" in schema:
         merged: dict = {}
-        for part in schema["allOf"]:
-            value = example(part, document, depth + 1)
+        for value in map(inner, schema["allOf"]):
             if isinstance(value, dict):
                 merged.update(value)
         return merged
     for key in ("oneOf", "anyOf"):
         if isinstance(schema.get(key), list) and schema[key]:
-            return example(schema[key][0], document, depth + 1)
+            return inner(schema[key][0])
+    return _of_type(schema, inner)
+
+
+def _of_type(schema: dict, inner):
     kind = schema.get("type")
     if isinstance(kind, list):  # OpenAPI 3.1: ["string", "null"]
         kind = next((k for k in kind if k != "null"), "null")
     if kind == "object" or (kind is None and "properties" in schema):
-        props = schema.get("properties") or {}
-        return {name: example(sub, document, depth + 1) for name, sub in props.items()}
+        return {name: inner(sub) for name, sub in (schema.get("properties") or {}).items()}
     if kind == "array":
-        return [example(schema.get("items", {}), document, depth + 1)]
+        return [inner(schema.get("items", {}))]
     if kind == "string":
         return FORMATS.get(schema.get("format", ""), "string")
     return SCALARS.get(kind)

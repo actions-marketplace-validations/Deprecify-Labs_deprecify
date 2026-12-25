@@ -8,6 +8,9 @@ from itertools import groupby
 
 from deprecify.migrate import MigrationReport
 from deprecify.output.labels import plural, unread
+from deprecify.yourcode.keys import mask
+
+HIDDEN = "A key in this diff is hidden, so it can't be used as a patch. Use --apply instead."
 
 
 def unified(change) -> str:
@@ -17,7 +20,7 @@ def unified(change) -> str:
         f"a/{change.file}",
         f"b/{change.file}",
     )
-    text = "".join(lines)
+    text = mask("".join(lines))
     return text if text.endswith("\n") else text + "\n\\ No newline at end of file\n"
 
 
@@ -49,6 +52,8 @@ def render(report: MigrationReport, applied: bool = False, extra=(), after: str 
             parts.append(f"  {file}\n")
             parts += [f"    {n.line}: {n.message} [{n.recipe}]\n" for n in notes]
     parts += [line + "\n" for line in extra]
+    if not applied and any(mask(c.before) != c.before for c in report.changes):
+        parts += ["\n", HIDDEN, "\n"]
     if missed := unread(report.unread):
         parts += ["\n", *[line + "\n" for line in missed]]
     closing = summary(report, applied)

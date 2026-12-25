@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import os
 from enum import StrEnum
-from pathlib import Path
 
 import typer
 
 from deprecify.cli.common import fail
 from deprecify.verify import Docker, Local
+from deprecify.verify.cache import folder
 
 
 class Where(StrEnum):
@@ -52,15 +51,10 @@ def mock_specs(values: list[str] | None) -> dict[str, dict]:
     return found
 
 
-def cache() -> Path:
-    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
-    return Path(base) / "deprecify" / "uv"
-
-
 def sandbox(where: Where):
     if where == Where.local:
-        return Local(cache())
+        return Local(folder())
     if not Docker.available():
         fail("--verify runs the tests in Docker, which isn't running here. Start Docker, "
              "or pass --sandbox local to run them on this machine (no container).")  # fmt: skip
-    return Docker(cache())
+    return Docker(folder())

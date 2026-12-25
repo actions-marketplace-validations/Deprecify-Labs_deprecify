@@ -1,29 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Deprecify</title>
-<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/app.css">
-<script type="module" src="/assets/app.js"></script>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/app.css">
+<script type="module" src="assets/app.js"></script>
 </head>
 <body>
-<header class="bar">
-  <div class="bar-inner">
-    <a class="brand" href="#/"><img src="/assets/icon.svg" alt="" width="26" height="26">Deprecify</a>
-    <nav aria-label="Pages">
-      <a href="#/" data-page="overview">Overview</a>
-      <a href="#/deadlines" data-page="deadlines">Deadlines</a>
-      <a href="#/settings" data-page="settings">Settings</a>
-    </nav>
-    <span id="status" class="status" role="status"></span>
-    <button id="rescan" type="button">Rescan</button>
-  </div>
-</header>
-<main id="view" tabindex="-1"></main>
-<footer class="foot">Everything stays on this machine: no telemetry, and no AI calls unless you ask for AI fixes.</footer>
+<div id="app"><p class="starting">Opening the dashboard…</p></div>
+<noscript><p class="starting">The dashboard needs JavaScript. In the terminal, <code>deprecify check</code> shows the same findings.</p></noscript>
 </body>
 </html>

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from deprecify import textfile
 from deprecify.scanner.files import SKIP_DIRS
+from deprecify.yourcode.keys import mask
 
 OUT = ".deprecify"  # where the run leaves its reports, inside the copy
 SECRETS = (".env", ".netrc", ".pypirc", "credentials.json")  # left out of the copy
@@ -20,6 +21,7 @@ class Run:
     measured: dict[str, set[int]] = field(
         default_factory=dict
     )  # file -> lines with code (JS, Java)
+    said: str = ""  # the end of what the tests printed
     error: str | None = None  # why there are no results: the install or pytest itself failed
 
     def failed(self) -> set[str]:
@@ -45,7 +47,8 @@ def copy(root: Path, to: Path, changes: dict[str, str]) -> Path:
 
 
 def tail(text: str, lines: int = 25) -> str:
-    return "\n".join(text.strip().splitlines()[-lines:])
+    """The end of what a command printed, with any key in it hidden."""
+    return "\n".join(mask(text).strip().splitlines()[-lines:])
 
 
 def run(tree: Path, tools, sandbox, timeout: int, prefix: str = "") -> Run:
@@ -57,5 +60,6 @@ def run(tree: Path, tools, sandbox, timeout: int, prefix: str = "") -> Run:
         return Run(error=f"installing the project failed:\n{tail(done.output)}")
     script = prefix + tools.test()
     done = sandbox.run(tree, script, network=False, timeout=timeout, image=tools.image)
-    found = tools.read(tree)
-    return found or Run(error=f"{tools.runner} didn't run:\n{tail(done.output)}")
+    found = tools.read(tree) or Run(error=f"{tools.runner} didn't run:\n{tail(done.output)}")
+    found.said = tail(done.output, 60)
+    return found

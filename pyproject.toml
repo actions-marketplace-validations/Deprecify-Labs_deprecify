@@ -1,15 +1,14 @@
 [project]
 name = "deprecify"
-# The version comes from the git tag (v1.0.0 builds 1.0.0): see [tool.hatch.version] and
-# .github/workflows/release.yml, which tags every release.
-dynamic = ["version"]
-description = "Catch API changes before they break your app. Finds retired AI models and deprecated API calls in your code, and rewrites them."
-readme = "README.md"
+# The version comes from the git tag (v2.0.0 builds 2.0.0): see [tool.hatch.version] and
+# .github/workflows/release.yml, which tags every release. The README comes from hatch_build.py.
+dynamic = ["version", "readme"]
+description = "Know what will break your app, and fix it first. A local, free audit of your code: API shutdowns, unsafe packages, licences and risky lines, with every fix shown before it's made."
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 authors = [{ name = "Deprecify Labs" }]
-keywords = ["api", "breaking-changes", "deprecation", "migration", "codemod", "openapi", "sdk", "javascript", "typescript", "java"]
+keywords = ["audit", "security", "vulnerabilities", "licenses", "dependencies", "deprecation", "api", "breaking-changes", "migration", "codemod", "openapi", "javascript", "typescript", "java"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
@@ -18,16 +17,20 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
     "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
     "libcst>=1.9.0",
+    "packaging>=24.0", # Python's own version rules
     "pyyaml>=6.0.4",
+    "starlette>=1.10.0", # the dashboard, with uvicorn
     "tree-sitter>=0.24",
     "tree-sitter-java>=0.23",
     "tree-sitter-javascript>=0.23",
     "tree-sitter-typescript>=0.23",
     "typer>=0.12",
+    "uvicorn>=0.57.0",
 ]
 
 [project.urls]
@@ -41,10 +44,7 @@ Issues = "https://github.com/Deprecify-Labs/deprecify/issues"
 deprecify = "deprecify.cli:app"
 
 [project.optional-dependencies]
-ui = [
-    "starlette>=1.10.0",
-    "uvicorn>=0.57.0",
-]
+ui = [] # the dashboard is always there; `deprecify[ui]` still installs
 ai = [
     "anthropic>=2.21.0",
     "keyring>=25.7.0",
@@ -55,7 +55,7 @@ mcp = [
 
 [dependency-groups]
 dev = [
-    "deprecify[ui,ai,mcp]", # the dashboard's and AI fixes' tests need their extras
+    "deprecify[ai,mcp]", # the AI fixes' and MCP server's tests need their extras
     "httpx2>=2.18.1", # Starlette's test client, for the dashboard's tests
     "openai>=1,<2", # runs migrated recipe fixtures against the real 1.x SDK
     "pytest>=8",
@@ -74,10 +74,12 @@ artifacts = ["src/deprecify/deprecations/data/RELEASED"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/deprecify"]
 
+[tool.hatch.metadata.hooks.custom] # hatch_build.py: the README, with whole addresses for PyPI
+
 [tool.hatch.version]
 source = "vcs"
 
-# PyPI refuses "+local" versions, so a build between tags is 0.9.2.dev3, not 0.9.2.dev3+gabc123.
+# PyPI refuses "+local" versions, so a build between tags is 2.0.1.dev3, not 2.0.1.dev3+gabc123.
 # With no git history at all (the GitHub Action's download, the Docker image) it is 0.0.0,
 # unless SETUPTOOLS_SCM_PRETEND_VERSION says otherwise.
 [tool.hatch.version.raw-options]
@@ -91,7 +93,10 @@ target-version = "py312"
 extend-exclude = ["tests/recipes/*/*/before", "tests/recipes/*/*/after"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "C901", "RUF100"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10 # a function with more paths than this is split
 
 [tool.coverage.run]
 source = ["deprecify", "tools"]
@@ -102,8 +107,8 @@ show_missing = true
 skip_covered = true
 
 [tool.codespell]
-# "nd" as in 2nd: the ordinal suffixes in tools/changelog_watch/facts.py
-ignore-words-list = "nd"
+# "nd" as in 2nd: the ordinal suffixes in tools/changelog_watch/facts.py; "notin": Python's ast.NotIn
+ignore-words-list = "nd,notin"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

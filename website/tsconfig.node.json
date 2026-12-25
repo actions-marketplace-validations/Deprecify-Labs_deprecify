@@ -15,5 +15,5 @@
     "moduleDetection": "force",
     "strict": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "scripts/*.ts", "scripts/*.d.mts"]
 }

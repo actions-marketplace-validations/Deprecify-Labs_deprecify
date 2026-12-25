@@ -6,10 +6,8 @@ from tree_sitter import Node
 
 from deprecify.known_apis import match_npm_import
 from deprecify.scanner.javascript.base import Base
-from deprecify.scanner.javascript.bindings import Sdk, member_of
-from deprecify.scanner.javascript.constants import (
-    WRAPPERS,
-)
+from deprecify.scanner.javascript.bindings import Binding, Sdk, member_of
+from deprecify.scanner.javascript.constants import WRAPPERS
 from deprecify.scanner.javascript.syntax import (
     named,
     node_text,
@@ -36,40 +34,43 @@ class Resolver(Base):
         api = match_npm_import(specifier) if specifier else None
         return Sdk(api, specifier) if api is not None and specifier else None
 
+    def _bound(self, node: Node) -> Binding:
+        """What a name, or a field written `this.name`, is bound to."""
+        if node.type == "identifier":
+            return self._lookup(node_text(node))
+        obj, name = node.child_by_field_name("object"), property_name(node)
+        attrs = self._this_attrs() if obj is not None and obj.type == "this" else None
+        return attrs.get(name) if attrs is not None and name is not None else None
+
     def _resolve(self, node: Node | None) -> Sdk | None:
         """Resolve an expression such as `client.chat.completions` to an SDK symbol."""
-        if node is None:
-            return None
-        kind = node.type
-        if kind == "identifier":
-            binding = self._lookup(node_text(node))
-            return binding if isinstance(binding, Sdk) else None
-        if kind in WRAPPERS:
-            return self._resolve(unwrap(node))
-        if kind == "sequence_expression":  # (0, core_1.safeJSON)(x) in compiled TypeScript
-            children = named(node)
-            return self._resolve(children[-1]) if children else None
-        if kind in ("member_expression", "subscript_expression"):
-            name = property_name(node)
-            obj = node.child_by_field_name("object")
-            if name is None or obj is None:
-                return None
-            if obj.type == "this":
-                attrs = self._this_attrs()
-                binding = attrs.get(name) if attrs is not None else None
+        match node.type if node is not None else None:
+            case "identifier":
+                binding = self._bound(node)
                 return binding if isinstance(binding, Sdk) else None
-            member = member_of(self._resolve(obj), name)
-            return member if isinstance(member, Sdk) else None
-        if kind == "call_expression":
-            module = self._module_call(node)
-            if module is not None:
-                return module
-            base = self._resolve(node.child_by_field_name("function"))
-            return Sdk(base.api, base.symbol + "()") if base else None
-        if kind == "new_expression":
-            base = self._resolve(node.child_by_field_name("constructor"))
-            return Sdk(base.api, base.symbol + "()") if base else None
+            case "sequence_expression":  # (0, core_1.safeJSON)(x) in compiled TypeScript
+                return self._resolve(next(reversed(named(node)), None))
+            case "member_expression" | "subscript_expression":
+                return self._member(node)
+            case "call_expression":
+                return self._module_call(node) or self._made(node.child_by_field_name("function"))
+            case "new_expression":
+                return self._made(node.child_by_field_name("constructor"))
+            case kind if kind in WRAPPERS:
+                return self._resolve(unwrap(node))
         return None
+
+    def _made(self, function: Node | None) -> Sdk | None:
+        """What a call or `new` gives."""
+        base = self._resolve(function)
+        return Sdk(base.api, base.symbol + "()") if base else None
+
+    def _member(self, node: Node) -> Sdk | None:
+        name, obj = property_name(node), node.child_by_field_name("object")
+        if name is None or obj is None:
+            return None
+        found = self._bound(node) if obj.type == "this" else member_of(self._resolve(obj), name)
+        return found if isinstance(found, Sdk) else None
 
     def _record_types(self, node: Node | None) -> None:
         """Record qualified SDK type names such as `Anthropic.Beta.BetaMessage` as references.

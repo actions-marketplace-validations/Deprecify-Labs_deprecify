@@ -8,29 +8,26 @@ from deprecify.known_apis import match_npm_import
 from deprecify.scanner.javascript.bind import Binder
 from deprecify.scanner.javascript.bindings import Sdk, member_of
 from deprecify.scanner.javascript.modules import target
-from deprecify.scanner.javascript.syntax import (
-    named,
-    node_text,
-    string_value,
-)
+from deprecify.scanner.javascript.syntax import named, node_text, string_value
 
 
 class Importer(Binder):
     def _visit_import_statement(self, node: Node) -> None:
         clause = next((c for c in named(node) if c.type.startswith("import_")), None)
-        source = node.child_by_field_name("source")
-        if clause is not None and clause.type == "import_require_clause":
-            source = clause.child_by_field_name("source")
-        specifier = string_value(source)
+        required = clause is not None and clause.type == "import_require_clause"
+        specifier = string_value((clause if required else node).child_by_field_name("source"))
         api = match_npm_import(specifier) if specifier else None
-        root = Sdk(api, specifier) if api is not None and specifier else None
-        if root is not None:
-            self._add(root.api, node, f'import "{specifier}"', "import")
+        if api is not None:
+            self._add(api, node, f'import "{specifier}"', "import")
         if clause is None:
             return
-        own = target(self.file, specifier, self.modules) if specifier and root is None else None
+        own = target(self.file, specifier, self.modules) if specifier and api is None else None
         if own is not None:  # import { client } from "./openai"
-            return self._import_own(clause, own)
+            self._import_own(clause, own)
+        else:
+            self._import_names(clause, Sdk(api, specifier) if api is not None else None)
+
+    def _import_names(self, clause: Node, root: Sdk | None) -> None:
         for child in named(clause):
             if child.type == "identifier":  # default import, or `import X = require(...)`
                 self._scope.names[node_text(child)] = root

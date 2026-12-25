@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from deprecify.audit.problem import Place, Problem
+from deprecify.fix import Job
 from deprecify.migrate import migrate
 from deprecify.verify import VERIFIED, Docker, verify
 
@@ -71,3 +73,39 @@ def test_a_good_migration_is_verified(tmp_path):
     result = verify(migrate(_repo(tmp_path, good), ["openai-python-v1"]), sandbox)
     assert not result.broken and result.after.outcomes == {"tests.test_app::test_ask": "passed"}
     assert [item.label for item in result.labels] == [VERIFIED, VERIFIED, VERIFIED]
+
+
+@pytest.mark.parametrize("limit", ["1.2.4", "1.2.0"])
+def test_fix_it_updates_the_lockfile_and_runs_the_tests(tmp_path, limit):
+    """minimist 1.2.0 to 1.2.8, in a project whose test asks for a version up to `limit`."""
+    files = {
+        "package.json": '{"name": "shop", "version": "1.0.0", "scripts": {"test": "node --test"},\n'
+                        ' "dependencies": {"minimist": "1.2.0"}}\n',
+        "package-lock.json": """{"name": "shop", "version": "1.0.0", "lockfileVersion": 3,
+          "packages": {"": {"name": "shop", "version": "1.0.0",
+            "dependencies": {"minimist": "1.2.0"}},
+          "node_modules/minimist": {"version": "1.2.0",
+            "resolved": "https://registry.npmjs.org/minimist/-/minimist-1.2.0.tgz"}}}""",
+        "index.js": 'exports.parse = (args) => require("minimist")(args);\n',
+        "index.test.js": f"""const test = require("node:test"), assert = require("node:assert");
+test("reads options", () => assert.equal(require("./index.js").parse(["--a", "1"]).a, 1));
+test("version", () => {{
+  const found = require("minimist/package.json").version;
+  assert.ok(found === "1.2.0" || "{limit}" !== "1.2.0", found);
+}});
+""",
+    }  # fmt: skip
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    weak = Problem("security:npm:minimist", "security", "critical", "t", "minimist", "why",
+                   places=[Place("package-lock.json", 3)], upgrade={"1.2.0": "1.2.8"},
+                   package={"ecosystem": "npm", "name": "minimist"})  # fmt: skip
+    job = Job(tmp_path, [weak], {}, (), lambda: Docker(tmp_path.parent / "cache"))
+    job.run()
+    assert job.state == "ready", job.error
+    changed = {change.file: change.after for change in job.made.report.changes}
+    assert '"minimist": "1.2.8"' in changed["package.json"]
+    assert "minimist-1.2.8.tgz" in changed["package-lock.json"]
+    assert job.tested.before == "2 passed"
+    assert job.tested.state == ("broken" if limit == "1.2.0" else "passed"), job.tested
+    job.discard()

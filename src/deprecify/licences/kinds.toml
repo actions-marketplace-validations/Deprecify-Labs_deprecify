@@ -1,0 +1,88 @@
+# What each licence lets you do, in the words the dashboard shows. A guide, not legal advice.
+# `result` is for an app that only your team uses, one that people use on your website, and one
+# that people install: "allowed", "look" (needs a look) or "conflict".
+# Sources: the licence texts at spdx.org/licenses, and the groups that choosealicense.com and
+# fsf.org put them in.
+
+[public]
+title = "Public domain"
+ids = ["0BSD", "CC0-1.0", "Unlicense", "WTFPL", "MIT-0", "blessing", "PDDL-1.0"]
+can = "Do anything with it."
+must = { team = "Nothing.", website = "Nothing.", install = "Nothing." }
+result = { team = "allowed", website = "allowed", install = "allowed" }
+
+[permissive]
+title = "Permissive"
+ids = [
+  "MIT", "Apache-2.0", "Apache-1.1", "BSD", "BSD-2-Clause", "BSD-3-Clause", "BSD-3-Clause-Clear",
+  "BSD-4-Clause", "BSD-2-Clause-Patent", "ISC", "Zlib", "BSL-1.0", "PSF-2.0", "Python-2.0", "Python-2.0.1",
+  "HPND", "MIT-CMU", "X11", "NCSA", "Artistic-2.0", "AFL-2.1", "AFL-3.0", "PostgreSQL", "Unicode-3.0",
+  "Unicode-DFS-2016", "UPL-1.0", "BlueOak-1.0.0", "CC-BY-3.0", "CC-BY-4.0", "OFL-1.1", "curl", "libtiff",
+  "ZPL-2.1", "ICU", "OpenSSL", "Ruby", "PHP-3.01", "W3C", "W3C-20150513", "CNRI-Python", "Libpng",
+  "libpng-2.0", "NTP", "SMLNJ", "TCL", "MulanPSL-2.0", "FTL", "Bouncy-Castle", "Go", "JSON",
+]
+can = "Use it, change it, and sell what you build with it."
+must = { team = "Nothing while only your team uses it.", website = "Keep its copyright notice in code that you give out, such as scripts that run in the browser.", install = "Ship its copyright notice with your app. The notices file does that." }
+result = { team = "allowed", website = "allowed", install = "allowed" }
+
+[file]
+title = "Share changed files"
+ids = [
+  "MPL-1.1", "MPL-2.0", "MPL-2.0-no-copyleft-exception", "EPL-1.0", "EPL-2.0", "CDDL-1.0", "CDDL-1.1",
+  "CPL-1.0", "MS-PL", "MS-RL", "APSL-2.0", "Artistic-1.0-Perl",
+]
+can = "Use it in a closed app. Your own files stay yours."
+must = { team = "Nothing while only your team uses it.", website = "If you change its files and give them out, share those files.", install = "Say where its source is. If you change its files, share those files." }
+result = { team = "allowed", website = "allowed", install = "allowed" }
+
+[library]
+title = "Share changes to the library"
+ids = ["LGPL-2.0", "LGPL-2.1", "LGPL-3.0", "LGPL", "CC-BY-SA-3.0", "CC-BY-SA-4.0"]
+can = "Use it in a closed app, as a library that stays separate."
+must = { team = "Nothing while only your team uses it.", website = "Share any change you make to the library, if you give it out.", install = "Let people replace the library with their own version, and share any change you make to it." }
+result = { team = "allowed", website = "allowed", install = "look" }
+
+[sharing]
+title = "Share your code when you give out the app"
+ids = ["GPL-2.0", "GPL-3.0", "GPL", "EUPL-1.1", "EUPL-1.2", "OSL-3.0", "CECILL-2.1", "Sleepycat", "SISSL"]
+can = "Use it on your own computers and servers."
+must = { team = "Nothing while only your team uses it.", website = "Nothing for code that stays on your server. Code that runs in the browser is given out, so the next line applies to it: share the whole program under the same licence.", install = "Share the source of your whole app, under the same licence." }
+result = { team = "allowed", website = "allowed", install = "conflict" }
+
+[network]
+title = "Share your code when people use it online"
+ids = ["AGPL-3.0", "AGPL-1.0", "AGPL"]
+can = "Use it, if you accept its sharing rule."
+must = { team = "Your team may ask for the source of the whole app.", website = "If people use your app online, you may have to share its whole code.", install = "Share the source of your whole app, under the same licence." }
+result = { team = "look", website = "conflict", install = "conflict" }
+
+[limited]
+title = "Source you can read, with limits"
+ids = [
+  "BUSL-1.1", "SSPL-1.0", "Elastic-2.0", "FSL-1.1-MIT", "FSL-1.1-ALv2", "PolyForm-Shield-1.0.0",
+  "PolyForm-Small-Business-1.0.0", "Commons-Clause", "Confluent-Community-1.0", "Llama-Community", "RAIL",
+]
+can = "Use it for what its text allows. Most forbid selling the same service."
+must = { team = "Read its limits.", website = "Read its limits, above all what it says about offering a service.", install = "Read its limits." }
+result = { team = "look", website = "look", install = "look" }
+
+[noncommercial]
+title = "Not for business"
+ids = ["CC-BY-NC-3.0", "CC-BY-NC-4.0", "CC-BY-NC-SA-3.0", "CC-BY-NC-SA-4.0", "CC-BY-NC-ND-4.0", "PolyForm-Noncommercial-1.0.0"]
+can = "Use it when nobody earns money with it."
+must = { team = "Don't use it at work.", website = "Don't use it in a business.", install = "Don't use it in a business." }
+result = { team = "look", website = "conflict", install = "conflict" }
+
+[closed]
+title = "All rights reserved"
+ids = ["UNLICENSED", "Proprietary"]
+can = "Only what its owner allows you in writing."
+must = { team = "Check that you have an agreement with its owner.", website = "Check that you have an agreement with its owner.", install = "Check that you have an agreement with its owner." }
+result = { team = "look", website = "look", install = "look" }
+
+[unknown]
+title = "Unknown"
+ids = ["Unknown"]
+can = "Nobody knows until you read its page. No licence means no permission."
+must = { team = "Look for a licence on its page, or ask its author.", website = "Look for a licence on its page, or ask its author.", install = "Look for a licence on its page, or ask its author." }
+result = { team = "look", website = "look", install = "look" }

@@ -5,7 +5,9 @@ import openai
 from openai import BadRequestError as InvalidRequestError, RateLimitError as Slow
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
-client = openai.OpenAI(api_key=openai.api_key or os.environ.get("OPENAI_API_KEY", ""))
+client = openai.OpenAI(
+    api_key=openai.api_key or os.environ.get("OPENAI_API_KEY", "none"),
+)
 
 
 def ask(prompt):

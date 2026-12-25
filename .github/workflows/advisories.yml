@@ -1,0 +1,60 @@
+name: Publish the security list
+
+# Every night, turn OSV.dev's public data into the small list that `deprecify audit` and the
+# dashboard download once a day (tools/advisories/build.py), and publish it as the files of one
+# release named "advisories". That release holds data only: the package never comes from it, and
+# its tag has no version number, so tools/release.py passes it over.
+#
+# The dated file goes up first and latest.json last, so whoever downloads at that moment finds a
+# whole list. A list that shrank by more than a tenth isn't published: the job fails, and the
+# list from the night before stays.
+
+on:
+  schedule:
+    - cron: "41 2 * * *" # every night, 02:41 UTC
+  push: # and when the way it's made changes: so the first list is there minutes after the merge
+    branches: [main]
+    paths: ["tools/advisories/**", ".github/workflows/advisories.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # the release and its files
+
+concurrency:
+  group: advisories
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.11.26" # same uv as CI and the uv-lock hook
+  TAG: advisories
+  KEEP: 5 # dated files, for downloads that started before the newest one
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no moving major tag: pin a release (immutable)
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Make the list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/before
+          gh release download "$TAG" --pattern latest.json --dir build/before || echo "The first list."
+          uv run python -m tools.advisories.build --out build/advisories --before build/before/latest.json
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" \
+            --prerelease --latest=false --title "Security list" --notes-file tools/advisories/RELEASE.md
+          gh release upload "$TAG" build/advisories/advisories-*.zip --clobber
+          gh release upload "$TAG" build/advisories/latest.json --clobber
+          gh release view "$TAG" --json assets \
+            --jq '[.assets[].name | select(startswith("advisories-"))] | sort | reverse | .[env.KEEP | tonumber:][]' |
+            while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

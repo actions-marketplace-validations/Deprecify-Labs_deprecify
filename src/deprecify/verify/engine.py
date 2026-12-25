@@ -85,7 +85,7 @@ def _leave_out_breakers(result: Verification, root: Path, exclude, remigrate, te
         if broke:
             result.broken[recipe] = broke
     if not result.broken:  # only together, or one recipe: all of them answer for it
-        result.broken = {recipe: failed for recipe in recipes}
+        result.broken = dict.fromkeys(recipes, failed)
     good = [r for r in recipes if r not in result.broken]
     empty = MigrationReport(str(root), report.recipes)
     result.kept = remigrate(root, good, exclude=exclude) if good else empty

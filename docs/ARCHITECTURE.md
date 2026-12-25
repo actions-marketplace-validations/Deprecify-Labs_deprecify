@@ -1,154 +1,231 @@
 # How Deprecify works
 
-For contributors: the design, the code, and how it is built and tested. To use Deprecify, read
+For contributors: the design of version 2, the code, and how it is built and tested. To use Deprecify, read
 [the guide](GUIDE.md); what it can't do yet is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## The design
 
 ```mermaid
 flowchart LR
-    subgraph IN["📥 Inputs"]
-        REPO["Your repository<br/><small>source + manifests</small>"]
-        SPEC["OpenAPI specs<br/><small>old and new</small>"]
-        FEEDS["Changelogs and<br/>deprecation notices"]
+    subgraph IN["What it reads"]
+        CODE["<b>Your code</b><br/><small>Python, JavaScript, TypeScript,<br/>Java, and settings files</small>"]
+        PACK["<b>Your packages</b><br/><small>16 manifest and lockfile formats</small>"]
+        DATA[("<b>Public data</b><br/><small>deprecations, the security list,<br/>the package registries</small>")]
     end
 
-    subgraph CORE["🔄 Deprecify core"]
-        SCAN["Scanner<br/><small>call sites + declared versions</small>"]
-        KB[("Deprecation<br/>knowledge base")]
-        DIFF["Spec diff<br/><small>breaking-change classifier</small>"]
-        MATCH["Impact matcher<br/><small>change to call site</small>"]
-        MIG["Migration engine<br/><small>tested LibCST recipes</small>"]
-        VER["Verifier<br/><small>tests + mock API, sandboxed</small>"]
+    subgraph CORE["On your computer"]
+        SCAN["<b>Scanner</b><br/><small>which line uses which API</small>"]
+        CHECKS["<b>Six checks</b><br/><small>shutdowns, security, your code,<br/>old packages, licences, unused packages</small>"]
+        AUDIT["<b>Audit</b><br/><small>one list of problems, one score</small>"]
+        FIX["<b>Fix it</b><br/><small>on a copy of the last commit</small>"]
+        TEST["<b>Your tests</b><br/><small>in Docker, with no internet</small>"]
     end
 
-    subgraph OUT["📤 Surfaces"]
-        CLI["CLI<br/><small>text, JSON, Markdown, SARIF</small>"]
-        UI["Dashboard<br/><small>deprecify ui, on 127.0.0.1</small>"]
-        PR["Pull request<br/><small>never auto-merged</small>"]
-        GHA["GitHub Action<br/><small>SARIF + PR comments</small>"]
-        MCP["MCP server<br/><small>AI coding assistants</small>"]
-        PROV["Provider reports<br/><small>agent integration checks</small>"]
+    subgraph OUT["Where you see it"]
+        UI["<b>Dashboard</b><br/><small>on 127.0.0.1</small>"]
+        CLI["<b>Terminal</b><br/><small>text, JSON, HTML, Markdown, SARIF</small>"]
+        GHA["<b>GitHub Action</b><br/><small>what is new in a pull request</small>"]
+        MCP["<b>AI assistants</b><br/><small>they ask before they write</small>"]
+        BRANCH["<b>A new branch</b><br/><small>you open the pull request</small>"]
     end
 
-    REPO --> SCAN --> CLI
-    FEEDS --> KB
-    SPEC --> DIFF
-    SCAN --> MATCH
-    KB --> MATCH
-    MATCH --> CLI
-    MATCH --> UI
-    DIFF --> MATCH
-    MATCH --> MIG --> VER --> PR
-    MIG --> CLI
-    MATCH --> GHA
-    SCAN --> MCP
-    SPEC --> PROV
+    CODE --> SCAN
+    SCAN --> CHECKS
+    PACK --> CHECKS
+    DATA --> CHECKS
+    CHECKS --> AUDIT
+    AUDIT --> UI
+    AUDIT --> CLI
+    AUDIT --> GHA
+    AUDIT --> MCP
+    AUDIT --> FIX
+    FIX --> TEST
+    TEST --> BRANCH
 
-    classDef built fill:#d1fae5,stroke:#047857,stroke-width:2px,color:#064e3b
-    class REPO,SCAN,CLI,UI,KB,MATCH,SPEC,DIFF,MIG,FEEDS,VER,PR,GHA,MCP,PROV built
+    classDef box fill:#ffffff,stroke:#7884aa,color:#101a3a
+    classDef main fill:#e9eeff,stroke:#2b59ff,stroke-width:2px,color:#101a3a
+    classDef out fill:#fff1e2,stroke:#df6710,color:#101a3a
+    class CODE,PACK,DATA box
+    class SCAN,CHECKS,AUDIT,FIX,TEST main
+    class UI,CLI,GHA,MCP,BRANCH out
 ```
 
-The scanner is the
-foundation: every later stage consumes its `ScanReport`. The knowledge base is
-curated by hand from each provider's own pages; a daily changelog watcher reads 45
-providers' deprecation pages and proposes updates as a pull request for a person to review.
+Everything starts with the scanner, which finds the lines that use an API. The other checks look at your
+packages and at your own code, and all of them end in one list of problems with one score. The dashboard, the
+terminal, the Action and the assistants show that same list.
 
-### The migration lifecycle
+The public data comes from three places. The deprecations ship with Deprecify: each is checked by hand against
+the provider's own page, and a daily job reads 45 of those pages and proposes changes for a person to review.
+The security list is made every night from OSV.dev. The registries are asked about your packages, by name.
 
-A breaking change becomes a merged fix in five steps:
+### From a problem to a fix
 
-1. **Detect** the change, from the knowledge base or a spec diff.
-2. **Locate** every affected call site, endpoint and model ID in your code.
-3. **Fix** it with a tested recipe, or an opt-in LLM patch using your own key.
-4. **Verify** the fix against your tests and a mock of the new API.
-5. **Open a pull request** that a person reviews and merges. Without a verified fix,
-   Deprecify reports the file, line, deadline and source instead.
+1. **Read.** Your code becomes a syntax tree, and your lockfiles one list of packages. Nothing is run.
+2. **Check.** What was found is compared with the public data, on your computer.
+3. **Fix.** A recipe rewrites the code, or a package moves to another version, on a copy of your last commit.
+4. **Test.** Your own tests run on both copies, before and after the change.
+5. **Save.** One commit on a new branch, when you ask for it. You open the pull request.
+
+Without a fix, a problem still says which lines, by when, and the page that says so.
 
 ### Design principles
 
 | Principle | What it means in practice |
 |---|---|
-| **Read, never run** | The scanner parses source into a syntax tree. It never imports or executes your code. |
-| **Skip rather than guess** | A name the scanner can't resolve is left out, not inferred. False positives cost trust faster than misses. |
-| **Deterministic first, LLM last** | Known migrations are code transforms with fixture tests. An LLM is an opt-in fallback for what no recipe covers. |
-| **Verify before suggesting** | No change is presented as a fix unless the repo's tests pass against it. |
-| **A human always merges** | Deprecify opens pull requests. It never pushes to a default branch and never auto-merges. |
-| **Every deprecation cites a source** | Knowledge-base entries require a link to the provider's changelog or notice. |
-| **Your code stays local** | `scan` and `check` make no network calls: the knowledge base ships inside the package. The LLM fallback is off by default and uses your own key. |
+| **Read, never run** | The scanner reads source as a syntax tree. It never imports or runs your code. Only your tests run, in a container |
+| **Skip rather than guess** | A name that the scanner can't resolve is left out, not inferred. A false alarm costs more trust than a miss |
+| **95 of 100, or it doesn't ship** | A new check is read by hand on public code before it is added: [the numbers](../benchmarks/RESULTS.md) |
+| **"Unknown" is an answer** | It says when it can't tell whether an upgrade breaks something, and never that a change is safe |
+| **Recipes first, AI last** | Known changes are code transforms with tests of their own. AI is off, and only for what no recipe covers |
+| **A person merges** | Deprecify makes a branch or a pull request. It never pushes to a default branch and never merges |
+| **Every deprecation has a source** | An entry without a link to the provider's own notice doesn't load |
+| **Your code stays with you** | `scan`, `check` and `migrate` use no network; with `--verify`, a container installs your packages. `audit` and the dashboard download one list a day, the same for everybody, and ask the registries about your packages by name |
 
 ## The code
 
-This section documents the code as it is: about 15,000 lines in 241 Python modules, plus about
-2,300 lines of knowledge-base data. Every Python module is at most 100 lines, which a test
-enforces, so each file does one job.
+About 24,000 lines in 399 Python modules, plus 2,400 lines of deprecation data and 2,300 lines of JavaScript and
+CSS for the dashboard. Every Python module is at most 100 lines, and no function is more complex than 10 branches.
+A test and Ruff enforce both, so each file does one job.
 
-### Repo flow
-
-How the code in this repository fits together: a command reads the repository
-through the scanner, matches it against the knowledge base and renders a report.
+### How the packages fit together
 
 ```mermaid
 flowchart TB
-    CLI["<b>cli/</b><br/>Typer app, one file per command<br/><small>scan, check, apis, deprecations</small>"]
-    OUT["<b>output/</b><br/><small>text, Markdown, JSON, SARIF</small>"]
-    CHK["<b>deprecations/</b><br/><small>check(), loader, validation,<br/>pattern and model-ID matching, deadlines</small>"]
-    DATA[("<b>deprecations/data/*.toml</b><br/><small>153 entries, each with a source</small>")]
-    SCAN["<b>scanner/</b><br/><small>core.scan, files.walk, dependencies</small>"]
-    PY["<b>scanner/python/</b><br/><small>stdlib ast, 7-layer visitor</small>"]
-    JS["<b>scanner/javascript/</b><br/><small>tree-sitter, 12-layer visitor</small>"]
-    JV["<b>scanner/java/</b><br/><small>tree-sitter, 10-layer visitor</small>"]
-    MF["<b>scanner/manifests/</b><br/><small>16 manifest and lockfile readers</small>"]
-    KA["<b>known_apis/</b><br/><small>108 providers in 9 category files,<br/>matching by package, import and URL</small>"]
-    MD["<b>models.py</b><br/><small>ScanReport, ApiUsage,<br/>Dependency, CallSite</small>"]
+    subgraph SHOW["What people and programs use"]
+        UI["<b>ui/</b><br/><small>the dashboard</small>"]
+        CLI["<b>cli/</b><br/><small>one file per command</small>"]
+        MCP["<b>assistants/</b><br/><small>the MCP server</small>"]
+    end
 
-    CLI --> CHK
-    CLI --> SCAN
-    CLI --> OUT
-    CHK --> SCAN
-    CHK --> DATA
-    SCAN --> PY
-    SCAN --> JS
-    SCAN --> JV
-    SCAN --> MF
-    PY --> KA
-    JS --> KA
-    JV --> KA
-    MF --> MD
-    CHK --> KA
+    subgraph DO["What puts it together"]
+        AUDIT["<b>audit/</b><br/><small>problems, the score, saved days</small>"]
+        FIX["<b>fix/</b><br/><small>the copy, the change, the branch</small>"]
+        MIG["<b>migrate/</b><br/><small>eight recipes</small>"]
+        VER["<b>verify/</b><br/><small>your tests, in Docker</small>"]
+    end
 
-    classDef entry fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#172554
-    classDef core fill:#d1fae5,stroke:#047857,stroke-width:2px,color:#064e3b
-    classDef data fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#451a03
-    class CLI,OUT entry
-    class CHK,SCAN,PY,JS,JV,MF core
-    class KA,MD,DATA data
+    subgraph FIND["What finds problems"]
+        DEP["<b>deprecations/</b><br/><small>153 entries, each with a source</small>"]
+        ADV["<b>advisories/</b><br/><small>the daily security list</small>"]
+        OWN["<b>yourcode/</b><br/><small>keys, queries, certificates,<br/>workflows</small>"]
+        RUN["<b>runtimes/</b><br/><small>Python, Node.js, Java</small>"]
+        LIC["<b>licences/</b><br/><small>what each one asks</small>"]
+    end
+
+    subgraph READ["What reads"]
+        SCAN["<b>scanner/</b><br/><small>one part per language,<br/>and the manifests</small>"]
+        PACK["<b>packages/</b><br/><small>every package, and what<br/>brings it in</small>"]
+        REG["<b>registry/</b><br/><small>PyPI, npm, Maven Central</small>"]
+        KA["<b>known_apis/</b><br/><small>108 providers</small>"]
+    end
+
+    UI --> AUDIT
+    UI --> FIX
+    CLI --> AUDIT
+    CLI --> MIG
+    MCP --> AUDIT
+    FIX --> AUDIT
+    FIX --> MIG
+    FIX --> VER
+    AUDIT --> DEP
+    AUDIT --> ADV
+    AUDIT --> OWN
+    AUDIT --> RUN
+    AUDIT --> LIC
+    AUDIT --> PACK
+    AUDIT --> REG
+    MIG --> DEP
+    DEP --> SCAN
+    OWN --> SCAN
+    RUN --> SCAN
+    PACK --> SCAN
+    SCAN --> KA
+
+    classDef box fill:#ffffff,stroke:#7884aa,color:#101a3a
+    classDef main fill:#e9eeff,stroke:#2b59ff,stroke-width:2px,color:#101a3a
+    classDef out fill:#fff1e2,stroke:#df6710,color:#101a3a
+    class SCAN,PACK,REG,KA,DEP,ADV,OWN,RUN,LIC box
+    class AUDIT,FIX,MIG,VER main
+    class UI,CLI,MCP out
 ```
 
-Each language scanner is one visitor class built in layers, one per file:
-`base` (scopes, lookup, recording), then resolution, bindings, imports,
-statements, definitions, calls and references. **Each layer only calls the
-layers below it**, so a file can be read on its own. The only exception is the
-`visit` dispatcher, which finds `_visit_<node type>` handlers by name.
+`output/` turns a result into text, JSON, Markdown, SARIF or HTML, and `theme/` holds the colours and fonts.
 
-`models.py` holds the shared types on purpose: the CLI, the GitHub Action, the
-dashboard, the MCP server and any future hosted service all speak `ScanReport`.
+Each language scanner is one visitor class built in layers, one per file: `base` (scopes, lookup, recording),
+then resolution, bindings, imports, statements, definitions, calls and references. **Each layer only calls the
+layers below it**, so a file can be read on its own. The only exception is the `visit` dispatcher, which finds
+`_visit_<node type>` handlers by name.
 
 ### Data model
 
-`ScanReport` holds one `ApiUsage` per provider and ecosystem. Each `ApiUsage` has
-the `Dependency` a manifest declares, the one a lockfile pins, and its `CallSite`s
-(file, line, symbol, kind). `KnownApi` is the registry entry that matched it.
+**What the scanner finds.** `ScanReport` holds one `ApiUsage` per provider and ecosystem. Each has the
+`Dependency` that a manifest declares, the one a lockfile pins, and its `CallSite`s (file, line, symbol, kind).
+`KnownApi` is the registry entry that matched it.
 
-`CallSite.kind` is `import`, `call`, `reference` (an SDK attribute, constant or
-exception, such as `openai.api_key = ...` or `ChatModel.GPT_4O`) or `http` (a raw
-HTTP call to a known API URL).
+`CallSite.kind` is `import`, `call`, `reference` (an SDK attribute, constant or exception, such as
+`openai.api_key = ...` or `ChatModel.GPT_4O`) or `http` (a raw HTTP call to a known API URL).
 
-`ecosystem` is `pypi` (Python), `npm` (JavaScript/TypeScript) or `maven` (Java,
-through Maven or Gradle). A repository that uses OpenAI from both Python and
-TypeScript gets two `ApiUsage` entries, because each SDK has its own versions,
-deprecations and migrations. Base URLs live once per provider in `BASE_URLS`,
-so raw HTTP calls are found in every language.
+`ecosystem` is `pypi` (Python), `npm` (JavaScript/TypeScript) or `maven` (Java, through Maven or Gradle). A
+repository that uses OpenAI from both Python and TypeScript gets two `ApiUsage` entries, because each SDK has its
+own versions, deprecations and migrations. Base URLs live once per provider in `BASE_URLS`, so raw HTTP calls are
+found in every language.
+
+**What the audit gives.** `Audit` holds a list of `Problem`s, whatever kind they are. A problem has an `id` that
+stays the same from scan to scan (`security:npm:axios`), a kind, how serious it is, why it matters, its `places`,
+what fixes it, whether the fix breaks something, and the page that says so. `state()` changes only when the
+problem does, so an ignored problem comes back when it gets worse.
+
+### `deprecify audit`, step by step
+
+1. `check()` scans the code. An `ImportFinder` hook reads the same files for every import, of any
+   package, so nothing is read twice.
+2. `packages.read()` reads the lockfiles and manifests into one inventory: each package's name,
+   version, file, and what it requires, so `Paths` can say what brings it in.
+3. `advisories.get()` returns the security list, downloaded first when the last look was before
+   today. Each entry is compared by its registry's own version order: `packaging` for PyPI, semver
+   for npm, and Maven's rules, which are in `maven_versions.py`.
+4. `stock.take()` finds what the project is built on. `registry.look_up()` asks PyPI, npm and Maven
+   Central about each public package, 16 at a time, and keeps the answers; `private.py` decides who is
+   never asked for. `packages.unused()` and `runtimes.find()` add unused packages and old languages.
+5. `yourcode/` looks at your own code, in the files that Git has: `keys.py` for keys, `flow.py` for text
+   that goes from a user to a database query, and `workflows.py`. `keys.mask()` hides a key in every line
+   of code that leaves this step.
+6. `shutdowns.py`, `security.py`, `own_code.py`, `outdated.py`, `licences.py` and `unused.py` turn all of it into
+   `Problem`s. `packages.py` makes the rows for the chart and the lists, `codemap.py` the boxes.
+7. The score is worked out, the day is saved, and the terminal, JSON, SARIF, Markdown, the one-file
+   report, the Action, the assistants and the dashboard all show the same `Audit`. `since()` compares it
+   with an earlier one: only a kind of problem that was looked for before can be new.
+
+### Fix it, step by step
+
+`fix.Job` runs one fix in the background, and the page asks how far it is.
+
+1. `snapshot.take()` writes the last commit to a temporary folder, with an index of its own, so the
+   repository isn't touched. Files with secrets are left out.
+2. `make()` runs the recipes on that copy, then `upgrade/` edits each manifest that asks for the
+   package: in the way the old version was written, and to the closest version that is good.
+3. `locking.update()` runs each lockfile's own package manager in the container.
+4. `after.left()` audits the changed copy, so "fixed" was checked and not assumed.
+5. `testing.check()` runs the tests on both copies. Only a run in which every test that passed before
+   still passes is called *passed*.
+6. `save.to_branch()` writes the commit with Git's own low-level commands: no checkout, no stash, no
+   hooks. `save.patch()` does the same for a folder without Git.
+
+**What each licence asks** is in `licences/kinds.toml`: 10 kinds of licence, what each lets you do, and
+the answer for a team, a website and an installed app. `expression.py` reads choices such as
+`MIT OR GPL-2.0`, and the kindest choice counts. `texts.py` tells a licence by the words of its own file
+when a package doesn't name one.
+
+**`compare()`** reads two versions of a package from its registry: a wheel, a tarball or a jar. Only
+the parts it needs are downloaded, and nothing is unpacked to disk. `uses.py` lists the names that the
+code takes from the package, and each language has its own way to see whether a version still has them.
+
+**Where the security list comes from.** Every night, `workflows/advisories.yml` runs
+`tools/advisories/build.py`: it reads OSV.dev's public files for the three registries (about 265,000
+entries), joins the entries that describe one problem under several names, keeps what the check
+needs, and publishes one 3.5 MB file with its SHA-256 as the files of a release. A list that shrank by
+more than a tenth isn't published. `benchmarks/security.py` compares Deprecify's answers with
+OSV.dev's own.
 
 ### `deprecify scan`, step by step
 
@@ -346,48 +423,41 @@ OpenAI().responses.create(model="gpt-4o", input="Hello")
 '''
 ```
 
+For a model, `[deprecation.replacements]` names the one new ID when the provider gives exactly one,
+and `[deprecation.options]` lists them when it gives several for the same use, so that a person can
+choose: `"gpt-image-1" = ["gpt-image-2.5-sunburst", "gpt-image-2.5-flare"]`. Every ID has to be in the
+entry's own `replacement` text.
+
 **Every entry is tested against real code.** The test suite runs each
 `examples` snippet through the real scanner and requires the entry to be found,
 runs each `safe` snippet and requires it not to be, and checks that every listed
 model ID is found. Unknown keys, a missing `source`, a non-`https` link,
 duplicate IDs and dates in the wrong order are rejected when the file loads.
 
+### The reports on the website
+
+The website shows the real dashboard, from the same files, on reports saved as JSON.
+
+- **Explore:** `tools/explore.py` audits twelve public projects at exact commits. `public()` then takes
+  out what isn't public already: weaknesses in the project's own code, keys, and what its licences
+  mean for it. A test reads the written files again. A workflow makes them every Monday, and a person
+  reviews the pull request.
+- **The example:** `tools/example/project.toml` is a small app with one of every kind of problem.
+  `make.py` writes it out with lockfiles from the day it names, audits it, works out one year of
+  history from the dates of the public notices, and runs every fix and its tests in Docker. The page
+  plays those answers back, so Fix it works without a server.
+- **The pages** are React, rendered to HTML when the site is built. `docs/GUIDE.md` becomes a page too,
+  so the guide exists once. The build checks every link and every `#section`.
+
 ## Tech stack
-
-```mermaid
-flowchart LR
-    subgraph RUN["Runs on your machine: uv tool install deprecify"]
-        TY["Typer<br/><small>CLI: scan, check, diff, migrate, ui, ...</small>"]
-        AST["Python ast<br/><small>Python code</small>"]
-        TS["tree-sitter<br/><small>JavaScript, TypeScript, Java</small>"]
-        STD["tomllib, json, xml.etree, configparser<br/><small>16 manifest formats, knowledge base</small>"]
-        OUT["Reports<br/><small>text, JSON, Markdown, SARIF, HTML</small>"]
-    end
-    subgraph DEV["Builds and checks it"]
-        UV["uv + hatchling<br/><small>locked installs, builds</small>"]
-        QA["Ruff, pytest + coverage,<br/>codespell, gitleaks"]
-        CI["GitHub Actions<br/><small>pre-commit, tests on Linux, macOS, Windows,<br/>Codecov, daily watcher, PyPI release</small>"]
-    end
-    TY --> AST
-    TY --> TS
-    TY --> STD
-    AST --> OUT
-    TS --> OUT
-    STD --> OUT
-    UV --> QA --> CI
-
-    classDef run fill:#d1fae5,stroke:#047857,stroke-width:2px,color:#064e3b
-    classDef dev fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px,color:#172554
-    class TY,AST,TS,STD,OUT run
-    class UV,QA,CI dev
-```
 
 | Layer | What it uses |
 |---|---|
 | Language | Python 3.12+. Scans Python, JavaScript/TypeScript and Java |
-| CLI | [Typer](https://typer.tiangolo.com/): `scan`, `check`, `diff`, `migrate`, `ui`, `apis`, `deprecations`, `mcp`, `assistants`, `key`, `agent-check`, `kit` |
-| Dashboard | [Starlette](https://www.starlette.io/) and [uvicorn](https://www.uvicorn.org/), in the optional `ui` extra. The page is plain HTML, CSS and JavaScript: no build step, no Node, nothing loaded from the web |
+| CLI | [Typer](https://typer.tiangolo.com/): `audit`, `notices`, `scan`, `check`, `diff`, `migrate`, `ui`, `apis`, `deprecations`, `mcp`, `assistants`, `key`, `agent-check`, `kit` |
+| Dashboard | [Starlette](https://www.starlette.io/) and [uvicorn](https://www.uvicorn.org/), on 127.0.0.1. The page is plain HTML, CSS and JavaScript: no build step, no Node, nothing loaded from the web. One theme file for it, the HTML reports and the website |
 | Knowledge base | TOML read with the standard library's `tomllib`; 153 entries, each with a source and tested examples. A daily workflow watches 45 providers' deprecation pages and opens a pull request with new dates, model IDs and API paths. API providers' migration kits add their own entries (`--kit`) |
+| Security data | [OSV.dev](https://osv.dev), made into one small file each night by a GitHub Actions job and checked on your computer; versions are ordered by [packaging](https://packaging.pypa.io/) for PyPI, and by code here for npm and Maven |
 | Code analysis | Standard-library `ast` for Python; [tree-sitter](https://tree-sitter.github.io/) with the JavaScript, TypeScript and Java grammars, across files for JavaScript modules and Java's own factory methods; [LibCST](https://github.com/Instagram/LibCST) for Python rewrites, and edits to tree-sitter's tree for JavaScript, TypeScript and Java, both keeping formatting and comments |
 | Manifests | `tomllib`, `json`, `configparser`, `xml.etree`, `ast` and a PEP 508 parser: 16 formats across PyPI, npm and Maven/Gradle, including 7 lockfiles |
 | API specs | OpenAPI 3.0 / 3.1 in JSON or YAML ([PyYAML](https://pyyaml.org/), C loader), `$ref` resolution, a client-side diff of operations, parameters, bodies, responses and authentication. Changes are linked to call sites: raw HTTP calls by URL, SDK calls by method name, and request fields written out in the call |
@@ -395,17 +465,16 @@ flowchart LR
 | LLM fallback | Claude (`claude-opus-5-5`) through the [Anthropic SDK](https://github.com/anthropics/anthropic-sdk-python), in the optional `ai` extra; your own key or `ant auth login`; [keyring](https://github.com/jaraco/keyring) for a saved key |
 | Integrations | SARIF 2.1.0 for GitHub code scanning, Markdown for PR comments and descriptions, `--fail-on` exit codes. A composite GitHub Action (`action.yml`). An MCP server on the official [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), in the optional `mcp` extra |
 | Packaging | [hatchling](https://hatch.pypa.io/) with versions from git tags, [uv](https://docs.astral.sh/uv/); every merge to `main` that changes the package is released to PyPI through trusted publishing |
-| Quality | [Ruff](https://docs.astral.sh/ruff/) lint + format, [pytest](https://pytest.org/) with coverage on [Codecov](https://codecov.io/gh/Deprecify-Labs/deprecify), [codespell](https://github.com/codespell-project/codespell), [pre-commit](https://pre-commit.com/) hooks (tests on push), [accuracy benchmark](https://github.com/Deprecify-Labs/deprecify/blob/main/benchmarks/RESULTS.md) on 57 open-source repos |
+| Quality | [Ruff](https://docs.astral.sh/ruff/) lint + format, [pytest](https://pytest.org/) with coverage on [Codecov](https://codecov.io/gh/Deprecify-Labs/deprecify), [codespell](https://github.com/codespell-project/codespell), [pre-commit](https://pre-commit.com/) hooks (tests on push), [accuracy benchmark](../benchmarks/RESULTS.md) on 57 open-source projects |
 | CI | GitHub Actions: every pre-commit hook plus a secret scan of the whole git history; one job per system: tests on Python 3.12 and 3.14 on Linux, 3.12 on Windows and 3.14 on macOS, then the built wheel installed with pip, pipx and uv and the Action run on each; the website's tests and build |
 | Security | [gitleaks](https://github.com/gitleaks/gitleaks) on every commit and over the whole history in CI, private vulnerability reporting; a project's tests run in a sandbox, without its secrets files |
-| Docs | Markdown in this repository, and [deprecify.pages.dev](https://deprecify.pages.dev): a static React site on Cloudflare Pages |
+| Docs | Markdown in this repository, and [deprecify.pages.dev](https://deprecify.pages.dev): plain pages made from React when the site is built, on Cloudflare Pages, with no script, font or picture from another site |
 
-Runtime dependencies: **Typer**, **PyYAML**, **LibCST** and **tree-sitter** with its JavaScript,
-TypeScript and Java grammars. All ship prebuilt wheels, so nothing is compiled
-on install. The dashboard's server, **Starlette** and **uvicorn**, comes only with the
-`ui` extra. AI fixes need the `ai` extra: the **Anthropic SDK** and **keyring**. The
-Anthropic SDK depends on the OpenTelemetry API package, which records and sends nothing
-unless a program sets up tracing; Deprecify doesn't.
+Runtime dependencies: **Typer**, **PyYAML**, **LibCST**, **packaging**, **tree-sitter** with its JavaScript,
+TypeScript and Java grammars, and the dashboard's server, **Starlette** and **uvicorn**. All ship
+prebuilt wheels, so nothing is compiled on install. AI fixes need the `ai` extra: the **Anthropic SDK**
+and **keyring**. The Anthropic SDK depends on the OpenTelemetry API package, which records and sends
+nothing unless a program sets up tracing; Deprecify doesn't.
 
 ## Repository structure
 
@@ -413,16 +482,18 @@ unless a program sets up tracing; Deprecify doesn't.
 src/deprecify/                 Every Python module is at most 100 lines (a test checks)
   models.py                    ScanReport, ApiUsage, Dependency, CallSite
   cli/                         Typer app: one file per command, plus shared options
-  output/                      Text, Markdown, JSON and SARIF renderers
+  output/                      Text, Markdown, JSON, SARIF and HTML renderers
   known_apis/                  108 providers: model.py, one file per category, matching
   deprecations/                check(), loader, validation, matching, deadlines
     data/*.toml                153 knowledge-base entries, one file per provider
   openapi/                     diff(): load specs, resolve $ref, compare from a client's side
   links/                       link(): which calls each spec change reaches, and the fields they send
-  migrate/                     migrate(): the engine, manifests, and recipes/ (Python with LibCST;
+  migrate/                     migrate(): the engine, the changed files, manifests, and recipes/ (Python with LibCST;
                                openai_node/ and aws_s3/ edit tree-sitter's tree: treeedits.py)
   verify/                      verify(): copy, install, run the tests before and after, label each change;
                                one toolchain each for Python, Node and Java (Maven, Gradle)
+  fix/                         Fix it: the clean copy, the change, the lockfiles, the tests, the branch;
+                               upgrade/ moves a package in every kind of manifest
   ai/                          AI fixes: the model, limits, keys, the prompt, splicing the reply in
   mock/                        A mock API from an OpenAPI spec, standard library only: answers, checks
                                required fields, logs requests
@@ -430,7 +501,20 @@ src/deprecify/                 Every Python module is at most 100 lines (a test 
   kit/                         Migration kits: loading, the rename recipe, drafts from two specs, the workflow
   assistants/                  The MCP server, its tools, and setup for each AI assistant
   textfile.py                  Read and write files in their own encoding (UTF-8, UTF-16)
-  ui/                          deprecify ui: the server, its token check, and the page in static/
+  advisories/                  The security list: the daily download, version order, what an entry covers
+  packages/                    Every package of a repository: lockfiles, manifests, imports, and what
+                               brings each one in
+  registry/                    What PyPI, npm and Maven Central say about a package, and the answers kept
+  licences/                    What each licence asks, the project's rules, and the notices file
+  runtimes/                    Python, Node.js and Java: the version a project uses and when it ends
+  yourcode/                    Checks on your own code: keys, unsafe queries, certificates, workflows
+  compare/                     compare(): the names your code uses, in the old and the new version
+  audit/                       audit(): every problem in one shape, the health score, deprecify.toml,
+                               and saved days. The dashboard shows its report and nothing else
+  theme/                       The colours, letters and fonts of the dashboard and the reports
+  ui/                          deprecify ui: the server, its token check, and the page in static/;
+                               onefile.py puts the whole page in one HTML file
+  settings.py, places.py       This computer's settings, and where Deprecify keeps its own files
   dates.py                     Dates written in prose, shared by diff and the watcher
   scanner/
     core.py, files.py          scan(): walk the repo, read each file once, call hooks
@@ -441,31 +525,39 @@ src/deprecify/                 Every Python module is at most 100 lines (a test 
     java/                      tree-sitter visitor for Java, built in 10 layers
     manifests/                 PyPI, npm and Maven/Gradle manifests and lockfiles
 tests/                         One file per area, such as test_python_scanner.py, test_check.py,
-                               test_migrate.py and test_dashboard.py; recipes/ holds a small
+                               test_audit.py and test_dashboard.py; recipes/ holds a small
                                repository before and after each recipe
 .github/
   workflows/ci.yml       Hooks, a history secret scan, tests and installs on Linux, macOS and Windows,
                          the Action on all three, the website
   workflows/release.yml  Build and publish to PyPI (trusted publishing) after a merge to main
-  workflows/explore.yml  Weekly: recheck the Explore page's projects, open a pull request
+  workflows/advisories.yml  Nightly, and when it changes: make the security list, publish it as a release
+  workflows/explore.yml  Weekly: make the reports on the website again, open a pull request
   workflows/watch-changelogs.yml  Daily: compare providers' deprecation pages, open a PR
-  ISSUE_TEMPLATE/        Bug report and API request forms
+  ISSUE_TEMPLATE/        Forms: a bug, a wrong result, an API to add
 tools/changelog_watch/   Read deprecation pages, keep their facts, report what's new
+tools/advisories/        Make the nightly security list from OSV.dev's data
 tools/                   Also: release.py (version bumps), smoke_install.py (CI's install check),
-                         website_data.py (the site's numbers), brand_images.py (README and social
-                         pictures), explore.py and explore.toml (the website's Explore page)
+                         website_data.py (the site's dates), explore.py and explore.toml (the reports
+                         on public projects), example/ (the example project and its recorded fixes),
+                         dashboard_images.py (the dashboard's pictures, for the website, the README and
+                         the guide), brand_images.py (the README's two pictures and the share picture)
 watch/facts/             Dates, model IDs and API paths last seen on each page
 benchmarks/
   corpus.toml            57 repositories pinned to exact commits
   run.py, review.py      Fetch, scan and build review sheets (code is parsed, never run)
-  RESULTS.md, review/    Precision and recall, with every reviewed row
+  RESULTS.md, review/    How accurate it is, with every row that was read
   openapi_history.py     deprecify diff on four pinned changes to OpenAI's published spec
+  security.py            Our answers about known security problems against OSV.dev's
   spec_links.py          Calls in four pinned repos linked to OpenAI's and Stripe's specs
   migrate_real.py        scrapeghost migrated from openai 0.x to 1.x, its tests run before and after
-action.yml, action/        The GitHub Action: check (SARIF, summary, comment) and migrate (pull requests)
+action.yml, action/        The GitHub Action: check or audit (SARIF, summary, comment) and migrate (pull
+                         requests)
+hatch_build.py           The README for PyPI, with whole addresses for its links
 Dockerfile               The dashboard for a team server (password required)
-docs/                    The guide, the architecture, known limitations, and brand/
-website/                 deprecify.pages.dev: React, Vite and Tailwind
+docs/                    The guide, the architecture, known limitations, images/ and brand/
+website/                 deprecify.pages.dev: plain pages made from React, the guide, and the dashboard
+                         on saved reports. public/shots/ has the pictures of the dashboard
 CONTRIBUTING.md          Setup, adding an API, pre-PR checks
 SECURITY.md              Private vulnerability reporting
 CODE_OF_CONDUCT.md       How we treat each other, and how to report a problem
@@ -481,11 +573,11 @@ uv sync
 uv run pytest
 ```
 
-The suite has 581 tests, 9 of which you opt into (they need Docker or Node.js): the scanners,
-the manifests, every knowledge-base entry run against real code, the spec diff and its links to
-code, every recipe against its fixtures, `migrate --apply` failing safely, the dashboard
-(including a real server), the CLI and its formats, UTF-8 everywhere so Windows behaves like
-Linux, and a check that no Python module in `src/` grows past 100 lines.
+The suite has about 1,160 tests, and 11 of them wait for you to ask (they need Docker or Node.js). They cover
+the scanners, the manifests, every deprecation run against real code, the security list, the checks on your own
+code, licences, the health score, every recipe against its fixtures, Fix it and its branches, `migrate --apply`
+failing safely, the dashboard (with a real server), the CLI and its formats, every link in the documents, and
+UTF-8 everywhere so Windows behaves like Linux.
 
 Pre-commit hooks, optional locally and run in CI. On commit: file hygiene, YAML/TOML/JSON checks,
 `uv.lock` in sync with `pyproject.toml`, Ruff lint and format, spelling (codespell) and secret
@@ -499,19 +591,16 @@ pre-commit run --all-files    # run every hook on every file
 
 ### Quality gates
 
-Every push to `main` and every pull request runs these jobs. A newer push to the same pull
-request cancels the older run.
+Every push to `main` and every pull request runs these jobs. A newer push to the same pull request cancels the
+older run.
 
 | Job | What it checks |
 |---|---|
-| `website` | The website's tests, type-check and build |
+| `website` | The website's tests, types and build, which fails on a link that leads nowhere |
 | `pre-commit` | Every commit hook on every file, and secrets anywhere in the git history |
-| `test` (Linux, macOS, Windows × Python 3.12, 3.14) | `uv sync --locked`, then the test suite with coverage (sent to Codecov from Linux) |
-| `install` (Linux, macOS, Windows × pip, pipx, uv) | Builds the wheel, installs it without extras and with the dashboard's, and runs `scan`, `check` and the dashboard from it |
-| `action` (Linux, macOS, Windows) | The GitHub Action in check and migrate mode on a fixture |
+| Linux with Python 3.12 and 3.14, macOS with 3.14, Windows with 3.12 | The test suite with the locked dependencies, and its coverage |
+| The same Linux 3.14, macOS and Windows jobs | The built wheel, installed with pip, pipx and uv, then used: `check`, `audit`, `migrate --apply` and the dashboard. Then the GitHub Action on a small project |
 
-The tests run on the two ends of the supported range, 3.12 and 3.14, because the Python scanner
-parses code with the running interpreter's `ast`, and differences between versions show up at
-the ends. The workflow runs with read-only repository permissions. A merge to `main` that changes
-the package runs the same checks, builds it and publishes it to PyPI through trusted publishing,
-with no stored token.
+The tests run on the oldest and the newest supported Python, because the scanner reads Python with the version
+that it runs on. The workflow has read-only rights to the repository. A merge to `main` that changes the package
+runs the same checks, builds it and publishes it to PyPI through trusted publishing, with no stored token.

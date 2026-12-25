@@ -13,34 +13,41 @@ from deprecify.scanner.java.jdk import JDK_CLASSES, SAFE_JDK_WILDCARDS
 from deprecify.scanner.java.syntax import named, node_text
 
 
+def _own_names(root: Node) -> set[str]:
+    """The file's own classes and type parameters: no wildcard import supplies these."""
+    names: set[str] = set()
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        name = node.child_by_field_name("name") if node.type in CLASS_LIKE else None
+        if node.type == "type_parameter":
+            kinds = ("type_identifier", "identifier")
+            name = next((c for c in node.named_children if c.type in kinds), None)
+        if name is not None:
+            names.add(node_text(name))
+        stack.extend(node.named_children)
+    return names
+
+
 class Importer(Base):
     def run(self, root: Node) -> list[tuple[KnownApi, CallSite]]:
         for child in named(root):  # imports first: they apply to the whole file
             if child.type == "import_declaration":
                 self._import(child)
-        package = next((c for c in named(root) if c.type == "package_declaration"), None)
-        if package is not None and not self.wildcards:  # Azure's samples sit in com.azure...
-            name = next((node_text(c) for c in named(package) if "identifier" in c.type), "")
-            api = self._match(name) if name else None
-            if api is not None:
-                self.wildcards.append((api, name))
-        self.type_parameters: set[str] = set()
-        if self.wildcards:
-            stack = [root]
-            while stack:
-                node = stack.pop()
-                if node.type == "type_parameter":
-                    for child in node.named_children:
-                        if child.type in ("type_identifier", "identifier"):
-                            self.type_parameters.add(node_text(child))
-                            break
-                elif node.type in CLASS_LIKE:
-                    name = node.child_by_field_name("name")
-                    if name is not None:
-                        self.type_parameters.add(node_text(name))  # the file's own classes
-                stack.extend(node.named_children)
+        if not self.wildcards:
+            self._own_package(root)
+        self.type_parameters = _own_names(root) if self.wildcards else set()
         self.visit(root)
         return sorted(self.sites, key=lambda pair: pair[1].line)
+
+    def _own_package(self, root: Node) -> None:
+        """A file in an SDK's own package, as Azure's samples in com.azure..., uses its classes
+        without importing them."""
+        package = next((c for c in named(root) if c.type == "package_declaration"), None)
+        name = next((node_text(c) for c in named(package) if "identifier" in c.type), "")
+        api = self._match(name) if name else None
+        if api is not None:
+            self.wildcards.append((api, name))
 
     def _wildcard(self, name: str) -> Sdk | None:
         """A class name brought in by the file's one SDK wildcard import, when unambiguous.

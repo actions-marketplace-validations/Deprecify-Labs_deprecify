@@ -2,7 +2,7 @@
 # Run everything by hand:        pre-commit run --all-files
 #
 # On commit: file hygiene, lockfile, Ruff, spelling and secret scanning.
-# On push:   the test suite (about a second).
+# On push:   the test suite (about a minute).
 minimum_pre_commit_version: "3.2.0"
 default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
@@ -26,6 +26,7 @@ repos:
       - id: check-case-conflict
       - id: check-added-large-files
         args: [--maxkb=1000]
+        exclude: ^website/public/explore/.*\.json$ # a big project has a big report
       - id: detect-private-key
       - id: debug-statements
 
@@ -49,8 +50,8 @@ repos:
     hooks:
       - id: codespell
         # Lockfiles contain checksums, not prose; benchmark sheets quote sources verbatim, and the
-        # Explore reports name other projects' files exactly as they are spelled.
-        exclude: ^(uv\.lock|website/package-lock\.json|benchmarks/review/.*\.csv|website/public/explore/.*\.json)$
+        # reports on the website name other projects' files exactly as they are spelled.
+        exclude: ^(uv\.lock|website/package-lock\.json|benchmarks/review/.*\.csv|website/public/(example|explore/.*)\.json)$
 
   # ── Secrets ──────────────────────────────────────────────────────────────────
   - repo: https://github.com/gitleaks/gitleaks

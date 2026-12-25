@@ -24,7 +24,7 @@ project, such as its social accounts.
 
 ## Reporting
 
-Report anything that breaks these rules privately to the maintainer, Shivam Shashank, at the
-email address on the [Deprecify Labs GitHub page](https://github.com/Deprecify-Labs). Reports are
-kept confidential. The maintainer may remove comments, lock threads, or block people who break
-these rules, and will tell the person reported why.
+Report anything that breaks these rules privately to the maintainers, at the email address on
+the [Deprecify Labs GitHub page](https://github.com/Deprecify-Labs). Reports are kept
+confidential. The maintainers may remove comments, lock threads, or block people who break these
+rules, and will tell the person reported why.

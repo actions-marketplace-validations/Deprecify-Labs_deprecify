@@ -11,12 +11,14 @@ from deprecify import __version__
 from deprecify.cli.agent_check_command import agent_check
 from deprecify.cli.apis_command import apis
 from deprecify.cli.assistants_command import assistants, mcp
+from deprecify.cli.audit_command import audit
 from deprecify.cli.check_command import check
 from deprecify.cli.deprecations_command import deprecations
 from deprecify.cli.diff_command import diff
 from deprecify.cli.key_command import app as key_app
 from deprecify.cli.kit_command import app as kit_app
 from deprecify.cli.migrate_command import migrate_
+from deprecify.cli.notices_command import notices
 from deprecify.cli.scan_command import scan
 from deprecify.cli.ui_command import ui
 
@@ -42,7 +44,7 @@ def main(
         typer.Option("--version", callback=_version, is_eager=True, help="Show version and exit."),
     ] = None,
 ) -> None:
-    """Deprecify: catch API changes before they break your app."""
+    """Deprecify: know what will break your app, and fix it first."""
     _utf8()
 
 
@@ -54,6 +56,8 @@ def _utf8() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+app.command()(audit)
+app.command()(notices)
 app.command()(scan)
 app.command()(check)
 app.command()(diff)

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-$hash'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>$title</title>
+<link rel="icon" href="$icon">
+<style>$styles</style>
+</head>
+<body>
+<div id="app"><p class="starting">Opening the report…</p></div>
+<noscript><p class="starting">This report needs JavaScript. It loads nothing from the web.</p></noscript>
+<script id="saved-report" type="application/json">$report</script>
+<script type="module">$script</script>
+</body>
+</html>

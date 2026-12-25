@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from deprecify.migrate.model import Note
-from deprecify.migrate.recipes.aws_s3 import calls, clients, imports
+from deprecify.migrate.recipes.aws_s3 import calls, clients, imports, together
 from deprecify.migrate.recipes.aws_s3 import names as n
 from deprecify.migrate.recipes.aws_s3.plan import Plan
 from deprecify.migrate.recipes.treeedits import TreeRecipe, descendants, line, text
@@ -60,6 +60,9 @@ class AwsS3V2(TreeRecipe):
             return [], [*plan.failed, Note(file, plan.failed[0].line, self.id, n.WHOLE_NOTE)]
         imports.finish(root, found, plan)
         return plan.edits, plan.notes
+
+    def settle(self, done):
+        return together.settle(done, self.id)
 
     def manifest_edit(self, text, file, used):
         keep = used("com.amazonaws.services.s3")

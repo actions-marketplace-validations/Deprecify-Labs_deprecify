@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened?
-      description: The command you ran, what you expected, and what you got.
+      description: The command you ran or the page of the dashboard, what you expected, and what you got. Never paste a real secret key.
     validations:
       required: true
   - type: input
@@ -18,4 +18,4 @@ body:
     id: snippet
     attributes:
       label: Minimal code that reproduces it
-      render: python
+      render: text
