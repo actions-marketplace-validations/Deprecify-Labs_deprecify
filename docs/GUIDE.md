@@ -297,7 +297,7 @@ times in 100 on public projects isn't in here.
 
 | What it finds | How serious |
 |---|---|
-| **A secret key written in a file**, of 21 kinds: AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, private keys and more | Critical |
+| **A secret key written in a file**, of 22 kinds: AWS, GitHub, OpenAI, Anthropic, Stripe, Slack, private keys and more | Critical |
 | **A database query built from what a user sends**, in Python, JavaScript, TypeScript and Java | High |
 | **A GitHub workflow that runs text from anybody**, such as an issue's title, as a command | High |
 | **A certificate check switched off**, such as `verify=False` | Medium |

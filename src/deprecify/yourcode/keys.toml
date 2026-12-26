@@ -130,10 +130,18 @@ page = "https://shopify.dev/docs/apps/build/authentication-authorization/client-
 
 [telegram]
 title = "Telegram bot"
-start = [":AA"]
-form = '\b\d{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])'
+start = [":AA", "telegram.org/bot"]
+# In Telegram's own addresses, whatever comes after "bot" is the key, also one of a wrong length
+form = '(?<=telegram\.org/bot)\d+:[A-Za-z0-9_-]+|(?<!\d)\d{8,10}:AA[A-Za-z0-9_-]{33}(?![A-Za-z0-9_-])'
 show = 0
 page = "https://core.telegram.org/bots/features#botfather"
+
+[discord]
+title = "Discord webhook"
+start = ["/webhooks/"]
+form = '\bdiscord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[A-Za-z0-9_-]+'
+show = 7
+page = "https://docs.discord.com/developers/resources/webhook"
 
 [azure]
 title = "Azure Storage"

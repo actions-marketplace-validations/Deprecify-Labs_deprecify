@@ -559,6 +559,7 @@ docs/                    The guide, the architecture, known limitations, images/
 website/                 deprecify.pages.dev: plain pages made from React, the guide, and the dashboard
                          on saved reports. public/shots/ has the pictures of the dashboard
 CONTRIBUTING.md          Setup, adding an API, pre-PR checks
+ACCESSIBILITY.md         What we aim for, what is tested, and how to report a barrier
 SECURITY.md              Private vulnerability reporting
 CODE_OF_CONDUCT.md       How we treat each other, and how to report a problem
 LICENSE, NOTICE          Apache 2.0

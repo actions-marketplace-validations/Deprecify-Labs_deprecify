@@ -1,13 +1,16 @@
 """Lockfiles and manifests: which packages a repository uses, and what brought each one in."""
 
 import json
+import time
 from pathlib import Path
 
 import pytest
 
+from deprecify.models import Dependency
 from deprecify.packages import read
 from deprecify.packages.imports import ImportFinder
 from deprecify.packages.lines import Lines
+from deprecify.packages.manifests import exact
 from deprecify.packages.paths import Paths
 from deprecify.packages.used import Usage
 from deprecify.scanner.files import walk
@@ -237,6 +240,21 @@ def test_a_lockfile_covers_the_folders_below_it_only(tmp_path):
 def test_a_broken_lockfile_never_stops_the_rest(tmp_path, name, body):
     found = inventory(tmp_path, **{name: body}, requirements_DOT_txt="web-kit==1.2.0\n")
     assert "web-kit" in {p.name for p in found.packages}
+
+
+@pytest.mark.parametrize(
+    "asked, pinned",
+    [("==1.2.3", "1.2.3"), ("==2.0rc1", "2.0rc1"), ("==1.0.post1+local.2", "1.0.post1+local.2"),
+     ("==1.*", ""), (">=1.2", ""), ("==1.2,<2", ""), ("==1.2..3", "")],
+)  # fmt: skip
+def test_the_version_that_a_manifest_pins(asked, pinned):
+    assert exact(Dependency("a", asked, "requirements.txt")) == pinned
+
+
+def test_a_long_version_in_a_bad_file_does_not_slow_the_scan_down():
+    began = time.perf_counter()
+    assert exact(Dependency("a", "==9" + "0" * 26 + "!", "requirements.txt")) == ""
+    assert time.perf_counter() - began < 1
 
 
 def test_imports_of_every_language():

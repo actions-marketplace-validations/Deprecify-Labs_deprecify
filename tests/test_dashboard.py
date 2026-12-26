@@ -289,6 +289,7 @@ def test_run_prints_the_link_and_opens_the_browser(tmp_path, monkeypatch):
               open_browser=True, say=said.append)  # fmt: skip
     assert "every network address" in said[4] and "0.0.0.0" not in said[4]
     assert len(opened) == 1  # no browser for a server shared with the network
+    assert not any("a-long-password" in line for line in said)
 
 
 def test_the_command_checks_its_options(tmp_path, monkeypatch):

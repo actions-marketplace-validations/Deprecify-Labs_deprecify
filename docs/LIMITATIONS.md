@@ -77,7 +77,7 @@ promised yet. They are outside [what 2.0 promises](GUIDE.md#what-20-promises):
 |---|---|
 | **Five checks, not a full security review** | They look for keys, database queries, certificate checks and two mistakes in GitHub workflows. Everything else that can be unsafe isn't looked for. |
 | **Few and right, rather than many** | A database query is only reported when the text from the user reaches it inside one function. When it passes through another function or file first, it's missed. |
-| **Only 21 kinds of key** | Kinds that can be told by their form. A password, or a key of another kind, isn't found. |
+| **Only 22 kinds of key** | Kinds that can be told by their form. A password, or a key of another kind, isn't found. |
 | **Only what Git has now** | A key that was taken out of the file, but is still in an old commit, isn't found. In a folder without Git, every file is read but those that are made to hold keys, such as `.env`. |
 | **Tests are left out** | Except for a key that is real for certain. |
 | **It can't fix these for you** | A key has to be changed where it was made. The page says what to do for each. |

@@ -14,6 +14,7 @@ from deprecify.audit.tracked import tracked
 from deprecify.fix.diff import rows
 from deprecify.migrate import FileChange
 from deprecify.output import audit_html, audit_json, audit_markdown, audit_sarif, audit_text
+from deprecify.scanner import scan
 from deprecify.ui.snippet import snippet
 from deprecify.yourcode import java, javascript, keys, python, workflows
 from tests.made_up_keys import KEYS, seen
@@ -217,6 +218,30 @@ def test_no_key_is_ever_shown(project):
         shown.append(json.dumps(rows(change)))
     for name, key in KEYS.items():
         assert not any(seen(key, text) for text in shown), name
+
+
+@pytest.mark.parametrize(
+    "file, code",
+    [
+        ("app.py", 'import requests\nrequests.get("%s")\n'),
+        ("app.js", 'fetch("%s")\n'),
+        ("App.java", 'class App { Object a = java.net.URI.create("%s"); }\n'),
+    ],
+)
+def test_a_key_inside_an_address_is_hidden(tmp_path, file, code):
+    """Telegram and Discord put it in the path, and the path is what a scan reports."""
+    for address, name, shown in [
+        (f"https://api.telegram.org/bot{KEYS['telegram']}/getMe", "telegram", "org/bot…/getMe"),
+        (f"https://api.telegram.org/bot{KEYS['telegram'][:-1]}/getMe", "telegram", "org/bot…/"),
+        (f"https://api.telegram.org/bot{KEYS['telegram']}abc/getMe", "telegram", "org/bot…/getMe"),
+        (KEYS["discord"], "discord", "https://discord…"),
+        (KEYS["discord"][:-20], "discord", "https://discord…"),
+        (f"https://api.openai.com/v1/{KEYS['stripe']}/x", "stripe", "/v1/sk_live_…/x"),
+    ]:
+        (tmp_path / file).write_text(code % address, encoding="utf-8")
+        report, checked = scan(tmp_path), audit(tmp_path, remember=False, offline=True)
+        assert shown in report.apis[0].call_sites[0].symbol
+        assert not seen(KEYS[name], json.dumps(report.to_dict()) + audit_json.render(checked))
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")

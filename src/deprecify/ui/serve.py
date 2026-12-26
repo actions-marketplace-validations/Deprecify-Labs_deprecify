@@ -69,9 +69,9 @@ def run(
     state = opened(root, exclude)  # before the port, so a bad file is said at once
     sock = bind(host, port)
     port = sock.getsockname()[1]
-    token = password or secrets.token_urlsafe(24)
+    made = "" if password else secrets.token_urlsafe(24)  # printed; a password never is
     fixes = Fixes(state)
-    app = create_app(state, token, allowed_hosts(host, port), fixes)
+    app = create_app(state, password or made, allowed_hosts(host, port), fixes)
     name = f"[{host}]" if ":" in host else host
     url = f"http://{name}:{port}/"
     if host in WILDCARD:  # 0.0.0.0 isn't an address a browser can open
@@ -79,7 +79,7 @@ def run(
     elif password:
         say(f"Deprecify dashboard: {url} (sign in with the password)")
     else:
-        url += f"#token={token}"
+        url += f"#token={made}"
         say(f"Deprecify dashboard: {url}")
     doing = "Scanning in the background." if state.rescan() else f"Showing {root}, saved earlier."
     say(f"{doing} Press Ctrl+C to stop.")

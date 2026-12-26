@@ -5,6 +5,16 @@ The highlights of each version. Every release has its own notes, with the pull r
 [Semantic Versioning](https://semver.org/): what scripts and workflows rely on stays the same until 3.0, and
 the [guide](docs/GUIDE.md#what-20-promises) says exactly what that covers.
 
+## 2.0.1
+
+- **Keys inside web addresses are hidden.** Telegram and Discord put a secret key in the address itself, as in
+  `api.telegram.org/bot<key>/getMe`. 2.0.0 and older versions showed that address in full, in `scan`, `audit`
+  and saved reports. If you shared a report of a project that has such an address, make a new key. Discord
+  webhooks are now also found as keys, the 22nd kind.
+- **A damaged version number can't freeze a scan.** A very long one in a manifest could take minutes to read.
+- **[Accessibility](ACCESSIBILITY.md)**: what we aim for, what is tested, what doesn't work well yet, and how to
+  tell us.
+
 ## 2.0.0
 
 Version 1 found API shutdowns. Version 2 audits your whole project: shutdowns, unsafe packages, licences, old

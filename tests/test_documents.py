@@ -10,7 +10,8 @@ import pytest
 ROOT = Path(__file__).parent.parent
 RAW = "https://raw.githubusercontent.com/Deprecify-Labs/deprecify/main/"
 BLOB = re.compile(r"https://github\.com/Deprecify-Labs/deprecify/(?:blob|tree)/main/")
-PAGES = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "benchmarks/RESULTS.md",
+PAGES = ["README.md", "ACCESSIBILITY.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+         "benchmarks/RESULTS.md",
          "docs/ARCHITECTURE.md", "docs/GUIDE.md", "docs/LIMITATIONS.md", "docs/brand/README.md",
          "website/README.md"]  # fmt: skip
 _CODE = re.compile(r"^```.*?^```", re.M | re.S)

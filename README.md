@@ -409,7 +409,8 @@ The most useful contribution is telling us **which API change broke your code**:
 [request an API or a deprecation](https://github.com/Deprecify-Labs/deprecify/issues/new?template=api_request.yml)
 with a link to the provider's notice. To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md);
 everyone here follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately:
-[SECURITY.md](SECURITY.md).
+[SECURITY.md](SECURITY.md). If something is hard to use with a keyboard or a screen reader, see
+[ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## License
 

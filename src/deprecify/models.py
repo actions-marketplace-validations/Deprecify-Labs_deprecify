@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
+from deprecify.yourcode.keys import mask
+
 
 @dataclass(frozen=True)
 class Dependency:
@@ -26,6 +28,11 @@ class CallSite:
     symbol: str
     # "import", "call", "reference" (an attribute or exception) or "http" (a raw HTTP call)
     kind: str = "call"
+
+    def __post_init__(self) -> None:
+        """An address can hold a key, as in api.telegram.org/bot<key>/getMe. Every report is made
+        from call sites, so it's hidden here."""
+        object.__setattr__(self, "symbol", mask(self.symbol))
 
 
 @dataclass

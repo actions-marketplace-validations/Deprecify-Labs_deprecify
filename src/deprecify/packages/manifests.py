@@ -17,7 +17,8 @@ from deprecify.scanner.manifests.maven import _child_text
 _ELSEWHERE = re.compile(
     r"^(@\s|file:|link:|portal:|workspace:|git|github:|http|npm:)|^[\w.-]+/[\w.-]+"
 )
-_EXACT = re.compile(r"^v?\d+(\.\d+)*([-.+]?[0-9A-Za-z]+)*$")
+# Only one way to read each character, so a long version in a bad file can't slow the scan down
+_EXACT = re.compile(r"^v?\d[0-9A-Za-z]*(?:[-.+][0-9A-Za-z]+)*$")
 
 
 def exact(dep: Dependency) -> str:

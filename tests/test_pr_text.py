@@ -12,7 +12,7 @@ def test_a_model_id_pull_request_says_why(tmp_path):
     body = render_pr(migrate(tmp_path, ["model-ids"]))
     assert "### Why" in body
     assert "GPT-4o" in body
-    assert "developers.openai.com" in body
+    assert "https://developers.openai.com/api/docs/deprecations" in body
 
 
 def test_why_leaves_out_what_the_change_did_not_touch(tmp_path):

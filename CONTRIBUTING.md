@@ -108,6 +108,9 @@ uv run tools/dashboard_images.py             # every screenshot, in website/publ
 uv run python tools/brand_images.py          # the README's top picture and diagram, and the share picture
 ```
 
+A change that people see should also work by keyboard and be easy to read:
+[what to check](ACCESSIBILITY.md#contributor-expectations).
+
 ### Reviewing a changelog-watch pull request
 
 Every morning a workflow reads each provider's deprecation page (or a plain copy of it, listed in

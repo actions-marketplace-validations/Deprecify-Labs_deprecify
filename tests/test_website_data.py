@@ -8,6 +8,7 @@ import pytest
 from deprecify.cli import app
 from deprecify.deprecations import load
 from deprecify.migrate import RECIPES
+from deprecify.yourcode import keys
 from tools import website_data
 
 ROOT = Path(__file__).parent.parent
@@ -51,6 +52,14 @@ def test_every_picture_is_used_and_the_website_has_each_for_a_phone_too():
     pages = (ROOT / "README.md", ROOT / "docs/GUIDE.md")
     more = {name for page in pages for name in PICTURE.findall(page.read_text(encoding="utf-8"))}
     assert len(named) == 14 and there == named | {f"{name}-phone" for name in named} | more
+
+
+def test_no_file_of_the_website_holds_a_key():
+    """The Explore reports name addresses from other projects' code, which can hold keys."""
+    files = [p for part in ("public", "src") for p in (ROOT / "website" / part).rglob("*.json")]
+    assert len([p for p in files if p.parent.name == "explore"]) == 12
+    for path in files:
+        assert not list(keys.find(path.read_text(encoding="utf-8"))), path.name
 
 
 @pytest.mark.parametrize("folder", ["docs/images", "website/public/shots"])

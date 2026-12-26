@@ -52,6 +52,7 @@ KEYS = {
     "digitalocean": "dop_" + "v1_" + _some(64, HEX),
     "shopify": "shpat_" + _some(32, HEX),
     "telegram": _some(10, "123456789") + ":AA" + _some(33),
+    "discord": "https://discord.com/api/" + "webhooks/" + _some(18, "123456789") + "/" + _some(68),
     "azure": "AccountKey=" + _some(86) + "==",
     "private": _private(),
 }
